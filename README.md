@@ -8,6 +8,8 @@ Status: pipeline, warehouse, Power BI, churn model, Supabase back end, the live 
 
 Design details are in [docs/SPEC.md](docs/SPEC.md). Column and table definitions are in [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md). The website's design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
+**Live site: [churn-spark.netlify.app](https://churn-spark.netlify.app).** Its Supabase back end is on the free tier, which pauses after a week without visits, so after a quiet week the site may not load data until it is woken up. The demo video below is always available.
+
 ## Demo
 
 https://github.com/user-attachments/assets/bd569bde-41ea-4a32-b732-5f849071cdcc
