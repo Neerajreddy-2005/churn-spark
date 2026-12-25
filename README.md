@@ -323,7 +323,7 @@ It writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless
 
 Every pipeline run, including a failed one, appends one line per run to `data/evidence/pipeline_runs.jsonl` (local history, git-ignored) and rewrites `data/evidence/pipeline_run.json` with per-stage status, seconds and results. A failing stage stops the run and is recorded with its error. Runtime is measured, not targeted.
 
-Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 142 passed on this Windows laptop on 2026-12-25 in 2 min 33 s with coverage; on 2026-11-14 the 135 of that time took 18-27 s on GitHub Actions (ubuntu-latest) and about 1 min 45 s on the laptop (about 28 s of that is Spark start-up and the first job); coverage of `src/` in the quick tier 47.6% on the latest CI run (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
+Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 142 passed on this Windows laptop on 2026-12-25 in 2 min 33 s with coverage; 139 passed and 3 were skipped in 28 s on GitHub Actions (ubuntu-latest); coverage of `src/` in the quick tier 47% on that CI run (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
 
 ## Runbook: what a run produces and how to read it
 
@@ -394,7 +394,7 @@ Every number below is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) with its proof f
 - Designed a SQL Server star schema (fact 7,043 rows, 3 dimensions; 21/21 cross-checks against Delta) and a Power BI report; SQL analysis showed 139,130.85 of 456,116.60 monthly revenue (30.50%) came from customers who churned.
 - Trained an explainable Spark MLlib logistic regression churn model (held-out AUC-ROC 0.8328) with top-3 reasons per customer and no label leakage; its top 20% riskiest customers capture 49.33% of churners (lift 2.47).
 - Built and deployed a retention workbench (React + TypeScript on Netlify, Supabase with row-level security): 63/63 live RLS checks and 130/130 admin-panel checks pass; Lighthouse 100 accessibility and 100 SEO; CSP, HSTS and clickjacking headers verified on the live site.
-- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 189 pytest tests, 142 quick ones run in CI.
+- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 189 pytest tests, 139 of them run in CI in under 30 s.
 
 ## Interview notes
 
@@ -422,7 +422,7 @@ How to talk about this project, and the real problems hit while building it. Eve
 | Bring your own dataset | 4 public churn files trained on their own columns: holdout AUC 0.770 (bank), 0.902 (SaaS), 0.903 (e-commerce), 0.868 (IBM 33-column); reconciliation all pass; a non-churn file gets exploration only | `mode2_datasets.json` |
 | Leakage guard | Outcome columns put back are caught: 2 removed at single-column AUC 1.000, 1 flagged at 0.948 | `mode2_datasets.json` (`leakage columns put back`) |
 | Mode 2 live | 39 of 39 live checks pass (auto-train, change columns, other org blocked, actions only on own scored rows, Excel, broken files) | `datasets_live_test.json` |
-| Automated tests | 189 pytest tests: 142 quick ones run in CI (coverage 48%), 47 integration/live | `pytest`, GitHub Actions log |
+| Automated tests | 189 pytest tests: 142 quick ones, of which CI runs 139 in 28 s (coverage 47%; 3 need the real CSV, which is not in the repository), and 47 integration/live | `pytest`, GitHub Actions log |
 | Databricks | Same modules as a scheduled serverless Job; results identical to the laptop (AUC 0.8328, 26/26 reconciliation) | `databricks_run.json`, `databricks_run_history.json` |
 | Scale (synthetic, resampled from 7,043 real rows) | 1M rows: 310.4 s laptop, 273.7 s Databricks; 10M rows: 1,136.4 s laptop; reconciliation exact at every size | `scale_benchmark.json` |
 | Live site | Lighthouse performance 95-100, accessibility 100, SEO 100; security headers verified | `lighthouse.json`, `security_check.json` |
