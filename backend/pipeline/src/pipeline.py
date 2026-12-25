@@ -46,7 +46,7 @@ def _status_counts(results, key="status"):
     return counts
 
 
-def _stage_functions(spark, run_id, snapshot_month):
+def _stage_functions(spark, run_id, snapshot_month, is_synthetic=False):
     def score():
         write_scores(score_customers(spark))
         scores = read_delta(spark, MODEL_SCORES_PATH)
@@ -69,7 +69,8 @@ def _stage_functions(spark, run_id, snapshot_month):
         "silver": lambda: {"rows": write_silver(spark)},
         "gold": lambda: write_gold(spark),
         "reconcile": lambda: _status_counts(run_reconciliation(spark, run_id=run_id)),
-        "warehouse": lambda: build_warehouse(spark, snapshot_month=snapshot_month, run_id=run_id),
+        "warehouse": lambda: build_warehouse(spark, snapshot_month=snapshot_month, run_id=run_id,
+                                             is_synthetic=is_synthetic),
         "train": train,
         "score": score,
         "sqlserver": sqlserver,
@@ -77,12 +78,12 @@ def _stage_functions(spark, run_id, snapshot_month):
 
 
 def run_pipeline(spark, stages=None, snapshot_month=SNAPSHOT_MONTH, sqlserver=True, run_id=None,
-                 runtime="laptop", run_log=RUN_LOG, last_run=LAST_RUN):
+                 runtime="laptop", run_log=RUN_LOG, last_run=LAST_RUN, is_synthetic=False):
     """Run the stages in order; stop at the first failure. Returns the run summary (also on failure,
     after writing it, the original exception is re-raised)."""
     run_id = run_id or uuid.uuid4().hex
     stages = stages or [s for s in STAGES if sqlserver or s != "sqlserver"]
-    functions = _stage_functions(spark, run_id, snapshot_month)
+    functions = _stage_functions(spark, run_id, snapshot_month, is_synthetic)
     summary = {"run_id": run_id, "runtime": runtime, "spark_version": spark.version,
                "snapshot_month": snapshot_month, "started": datetime.now().astimezone().isoformat(),
                "status": "running", "stages": []}
@@ -123,6 +124,7 @@ def main(argv=None):
     parser.add_argument("--stage", choices=STAGES, help="run only this stage")
     parser.add_argument("--snapshot-month", default=SNAPSHOT_MONTH, help="yyyy-mm")
     parser.add_argument("--no-sqlserver", action="store_true", help="skip the SQL Server copy and its checks")
+    parser.add_argument("--synthetic", action="store_true", help="mark this month's fact rows as synthetic")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}", args.snapshot_month):
         parser.error("--snapshot-month must look like 2026-10")
@@ -130,7 +132,8 @@ def main(argv=None):
     spark = get_spark()
     try:
         summary = run_pipeline(spark, stages=[args.stage] if args.stage else None,
-                               snapshot_month=args.snapshot_month, sqlserver=not args.no_sqlserver)
+                               snapshot_month=args.snapshot_month, sqlserver=not args.no_sqlserver,
+                               is_synthetic=args.synthetic)
     except Exception as e:
         print(f"Pipeline failed: {type(e).__name__}: {e}")
         return 1

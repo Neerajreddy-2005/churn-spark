@@ -1,0 +1,577 @@
+{
+  "timestamp": "2026-12-25T16:31:41.248035+00:00",
+  "first_month_is_real_file": true,
+  "later_months": "SYNTHETIC",
+  "months": {
+    "2026-07": "success",
+    "2026-08": "success",
+    "2026-09": "success",
+    "2026-10": "success",
+    "2026-11": "success",
+    "2026-12": "success"
+  },
+  "attempts": [
+    {
+      "month": "2026-07",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 11.8,
+      "started_utc": "2026-12-25 15:37:02.542386"
+    },
+    {
+      "month": "2026-07",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 43.0,
+      "started_utc": "2026-12-25 15:37:14.649089"
+    },
+    {
+      "month": "2026-07",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 38.8,
+      "started_utc": "2026-12-25 15:37:57.867016"
+    },
+    {
+      "month": "2026-07",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 32.1,
+      "started_utc": "2026-12-25 15:38:36.833426"
+    },
+    {
+      "month": "2026-07",
+      "task": "gold",
+      "try": 1,
+      "state": "success",
+      "seconds": 35.2,
+      "started_utc": "2026-12-25 15:39:09.018975"
+    },
+    {
+      "month": "2026-07",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 43.0,
+      "started_utc": "2026-12-25 15:39:44.285665"
+    },
+    {
+      "month": "2026-07",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 41.7,
+      "started_utc": "2026-12-25 15:40:27.322483"
+    },
+    {
+      "month": "2026-07",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 40.2,
+      "started_utc": "2026-12-25 15:41:09.101910"
+    },
+    {
+      "month": "2026-07",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 42.3,
+      "started_utc": "2026-12-25 15:41:49.352995"
+    },
+    {
+      "month": "2026-08",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 14.7,
+      "started_utc": "2026-12-25 15:43:05.122379"
+    },
+    {
+      "month": "2026-08",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 41.2,
+      "started_utc": "2026-12-25 15:43:20.620864"
+    },
+    {
+      "month": "2026-08",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 36.2,
+      "started_utc": "2026-12-25 15:44:02.429144"
+    },
+    {
+      "month": "2026-08",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 33.1,
+      "started_utc": "2026-12-25 15:44:38.933098"
+    },
+    {
+      "month": "2026-08",
+      "task": "gold",
+      "try": 1,
+      "state": "success",
+      "seconds": 39.9,
+      "started_utc": "2026-12-25 15:45:12.709030"
+    },
+    {
+      "month": "2026-08",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 42.0,
+      "started_utc": "2026-12-25 15:45:52.998472"
+    },
+    {
+      "month": "2026-08",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 49.4,
+      "started_utc": "2026-12-25 15:46:35.729120"
+    },
+    {
+      "month": "2026-08",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 46.6,
+      "started_utc": "2026-12-25 15:47:26.052770"
+    },
+    {
+      "month": "2026-08",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 47.3,
+      "started_utc": "2026-12-25 15:48:13.143535"
+    },
+    {
+      "month": "2026-09",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 0.7,
+      "started_utc": "2026-12-25 15:49:02.564795"
+    },
+    {
+      "month": "2026-09",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 25.7,
+      "started_utc": "2026-12-25 15:49:03.680495"
+    },
+    {
+      "month": "2026-09",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 35.8,
+      "started_utc": "2026-12-25 15:49:30.532784"
+    },
+    {
+      "month": "2026-09",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 32.5,
+      "started_utc": "2026-12-25 15:50:07.317755"
+    },
+    {
+      "month": "2026-09",
+      "task": "gold",
+      "try": 1,
+      "state": "failed",
+      "seconds": 4.6,
+      "started_utc": "2026-12-25 15:50:40.765974"
+    },
+    {
+      "month": "2026-09",
+      "task": "gold",
+      "try": 2,
+      "state": "success",
+      "seconds": 57.0,
+      "started_utc": "2026-12-25 15:51:15.869904"
+    },
+    {
+      "month": "2026-09",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 45.6,
+      "started_utc": "2026-12-25 15:52:13.898611"
+    },
+    {
+      "month": "2026-09",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 49.8,
+      "started_utc": "2026-12-25 15:52:59.916445"
+    },
+    {
+      "month": "2026-09",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 49.0,
+      "started_utc": "2026-12-25 15:53:50.321715"
+    },
+    {
+      "month": "2026-09",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 45.1,
+      "started_utc": "2026-12-25 15:54:39.662928"
+    },
+    {
+      "month": "2026-10",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 0.8,
+      "started_utc": "2026-12-25 15:55:26.342407"
+    },
+    {
+      "month": "2026-10",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 24.1,
+      "started_utc": "2026-12-25 15:55:27.441265"
+    },
+    {
+      "month": "2026-10",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 36.1,
+      "started_utc": "2026-12-25 15:55:52.241465"
+    },
+    {
+      "month": "2026-10",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 30.5,
+      "started_utc": "2026-12-25 15:56:28.971732"
+    },
+    {
+      "month": "2026-10",
+      "task": "gold",
+      "try": 1,
+      "state": "success",
+      "seconds": 40.2,
+      "started_utc": "2026-12-25 15:57:00.527060"
+    },
+    {
+      "month": "2026-10",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 43.7,
+      "started_utc": "2026-12-25 15:57:40.853705"
+    },
+    {
+      "month": "2026-10",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 50.4,
+      "started_utc": "2026-12-25 15:58:25.266467"
+    },
+    {
+      "month": "2026-10",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 46.2,
+      "started_utc": "2026-12-25 15:59:16.213850"
+    },
+    {
+      "month": "2026-10",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 57.9,
+      "started_utc": "2026-12-25 16:00:02.765279"
+    },
+    {
+      "month": "2026-11",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 0.6,
+      "started_utc": "2026-12-25 16:01:01.312105"
+    },
+    {
+      "month": "2026-11",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 37.2,
+      "started_utc": "2026-12-25 16:01:02.424341"
+    },
+    {
+      "month": "2026-11",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 39.3,
+      "started_utc": "2026-12-25 16:01:40.030096"
+    },
+    {
+      "month": "2026-11",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 32.5,
+      "started_utc": "2026-12-25 16:02:19.790489"
+    },
+    {
+      "month": "2026-11",
+      "task": "gold",
+      "try": 1,
+      "state": "success",
+      "seconds": 39.7,
+      "started_utc": "2026-12-25 16:02:53.427036"
+    },
+    {
+      "month": "2026-11",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 43.8,
+      "started_utc": "2026-12-25 16:03:33.748500"
+    },
+    {
+      "month": "2026-11",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 49.8,
+      "started_utc": "2026-12-25 16:04:18.354474"
+    },
+    {
+      "month": "2026-11",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 46.2,
+      "started_utc": "2026-12-25 16:05:08.887567"
+    },
+    {
+      "month": "2026-11",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 45.7,
+      "started_utc": "2026-12-25 16:05:55.984629"
+    },
+    {
+      "month": "2026-12",
+      "task": "month_file",
+      "try": 1,
+      "state": "success",
+      "seconds": 0.7,
+      "started_utc": "2026-12-25 16:06:43.758237"
+    },
+    {
+      "month": "2026-12",
+      "task": "bronze",
+      "try": 1,
+      "state": "success",
+      "seconds": 28.4,
+      "started_utc": "2026-12-25 16:06:45.310828"
+    },
+    {
+      "month": "2026-12",
+      "task": "dq",
+      "try": 1,
+      "state": "success",
+      "seconds": 38.4,
+      "started_utc": "2026-12-25 16:07:14.223341"
+    },
+    {
+      "month": "2026-12",
+      "task": "silver",
+      "try": 1,
+      "state": "success",
+      "seconds": 31.4,
+      "started_utc": "2026-12-25 16:07:53.680455"
+    },
+    {
+      "month": "2026-12",
+      "task": "gold",
+      "try": 1,
+      "state": "success",
+      "seconds": 37.5,
+      "started_utc": "2026-12-25 16:08:26.042677"
+    },
+    {
+      "month": "2026-12",
+      "task": "reconcile",
+      "try": 1,
+      "state": "success",
+      "seconds": 39.2,
+      "started_utc": "2026-12-25 16:09:03.775984"
+    },
+    {
+      "month": "2026-12",
+      "task": "warehouse",
+      "try": 1,
+      "state": "success",
+      "seconds": 49.5,
+      "started_utc": "2026-12-25 16:09:43.892683"
+    },
+    {
+      "month": "2026-12",
+      "task": "train",
+      "try": 1,
+      "state": "success",
+      "seconds": 40.9,
+      "started_utc": "2026-12-25 16:10:34.377303"
+    },
+    {
+      "month": "2026-12",
+      "task": "score",
+      "try": 1,
+      "state": "success",
+      "seconds": 46.5,
+      "started_utc": "2026-12-25 16:11:15.975092"
+    },
+    {
+      "month": "2026-12",
+      "task": "bronze",
+      "try": 2,
+      "state": "success",
+      "seconds": 28.5,
+      "started_utc": "2026-12-25 16:22:35.724478"
+    },
+    {
+      "month": "2026-12",
+      "task": "dq",
+      "try": 2,
+      "state": "failed",
+      "seconds": 50.2,
+      "started_utc": "2026-12-25 16:23:04.365832"
+    },
+    {
+      "month": "2026-12",
+      "task": "month_file",
+      "try": 2,
+      "state": "success",
+      "seconds": 0.7,
+      "started_utc": "2026-12-25 16:24:37.057667"
+    },
+    {
+      "month": "2026-12",
+      "task": "bronze",
+      "try": 3,
+      "state": "success",
+      "seconds": 32.5,
+      "started_utc": "2026-12-25 16:24:38.167529"
+    },
+    {
+      "month": "2026-12",
+      "task": "dq",
+      "try": 3,
+      "state": "success",
+      "seconds": 36.7,
+      "started_utc": "2026-12-25 16:25:11.109855"
+    },
+    {
+      "month": "2026-12",
+      "task": "silver",
+      "try": 2,
+      "state": "success",
+      "seconds": 37.8,
+      "started_utc": "2026-12-25 16:25:48.664026"
+    },
+    {
+      "month": "2026-12",
+      "task": "gold",
+      "try": 2,
+      "state": "success",
+      "seconds": 48.8,
+      "started_utc": "2026-12-25 16:26:27.516205"
+    },
+    {
+      "month": "2026-12",
+      "task": "reconcile",
+      "try": 2,
+      "state": "success",
+      "seconds": 37.9,
+      "started_utc": "2026-12-25 16:27:16.430117"
+    },
+    {
+      "month": "2026-12",
+      "task": "warehouse",
+      "try": 2,
+      "state": "success",
+      "seconds": 47.3,
+      "started_utc": "2026-12-25 16:27:54.639495"
+    },
+    {
+      "month": "2026-12",
+      "task": "train",
+      "try": 2,
+      "state": "success",
+      "seconds": 37.3,
+      "started_utc": "2026-12-25 16:28:42.837166"
+    },
+    {
+      "month": "2026-12",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 41.3,
+      "started_utc": "2026-12-25 16:29:20.342847"
+    }
+  ],
+  "not_successful": [
+    {
+      "month": "2026-09",
+      "task": "gold",
+      "try": 1,
+      "state": "failed",
+      "seconds": 4.6,
+      "started_utc": "2026-12-25 15:50:40.765974"
+    },
+    {
+      "month": "2026-12",
+      "task": "dq",
+      "try": 2,
+      "state": "failed",
+      "seconds": 50.2,
+      "started_utc": "2026-12-25 16:23:04.365832"
+    }
+  ],
+  "alerts": [
+    {
+      "time": "2026-12-25T16:23:54+00:00",
+      "month": "2026-12",
+      "task": "dq",
+      "tries": 2,
+      "error": "Bash command failed. The command returned a non-zero exit code 1."
+    }
+  ],
+  "history": {
+    "customer_months_checked": 42508,
+    "customer_months_wrong": 0,
+    "customers": 7293,
+    "versions": 7683,
+    "fact_rows": 42508
+  }
+}

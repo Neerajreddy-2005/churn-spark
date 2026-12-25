@@ -10,7 +10,7 @@ from src import pipeline
 def fake_stages(monkeypatch, tmp_path):
     calls = []
 
-    def stages(spark, run_id, snapshot_month):
+    def stages(spark, run_id, snapshot_month, is_synthetic):
         def ok(name):
             return lambda: calls.append(name) or {"rows": 1}
 
@@ -52,6 +52,13 @@ def test_failure_stops_records_and_reraises(fake_stages):
     assert logged["status"] == "failed"
     assert logged["stages"][-1]["stage"] == "silver"
     assert logged["stages"][-1]["error"].startswith("ValueError: 3 rows")
+
+
+@pytest.mark.parametrize("synthetic", [True, False])
+def test_warehouse_stage_is_told_whether_the_month_is_synthetic(monkeypatch, synthetic):
+    monkeypatch.setattr(pipeline, "build_warehouse", lambda spark, **options: options)
+    options = pipeline._stage_functions(None, "r", "2026-08", synthetic)["warehouse"]()
+    assert options == {"snapshot_month": "2026-08", "run_id": "r", "is_synthetic": synthetic}
 
 
 def test_no_sqlserver_drops_only_that_stage():

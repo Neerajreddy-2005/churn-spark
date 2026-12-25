@@ -13,7 +13,7 @@
 ## Non-goals
 
 - No deep learning or model tuning beyond a simple, explainable model.
-- No streaming and no orchestration tool (Airflow, ADF). The only schedule is the Databricks Job in Phase 9.
+- No streaming. The unattended schedule is the Databricks Job in Phase 9; Airflow runs on the laptop only (see Design decisions).
 - Not a commercial product: free tiers, single demo organisation, laptop-run batch pipeline.
 - No performance claims beyond measured results. The real dataset has about 7,000 rows and runs in seconds; runtime is measured and recorded, not targeted. Scale figures come only from the labelled synthetic benchmark (Phases 9 and 10).
 
@@ -26,6 +26,7 @@ Each is decided but changeable; changing one means updating this section.
 | Primary runtime | Local PySpark 3.5.x + delta-spark 3.x on Windows, Java 17 | Free, no quota, works with local SQL Server |
 | Secondary runtime | Same `src/` modules as notebooks in Databricks Free Edition (serverless only) | Shows cloud familiarity; Free Edition limits must be checked at the time |
 | Databricks role | Same `src/` modules run as a scheduled Databricks Job writing Unity Catalog tables (Phase 9); the live app and SQL Server are fed from the laptop run | Demonstrates the platform for real without coupling the live app to cloud compute |
+| Orchestration | Airflow in one local Docker container, one task per pipeline stage (since 2026-12-25; before that, none) | With several months of history, one failed stage meant running a whole month again. Tasks give a retry of that stage alone, a stop when quality fails, and a backfill. Local only: the stages need a real Spark process, and no free host runs both |
 | Storage format | Delta Lake for all three layers | ACID writes, schema enforcement, time travel, rerunnable |
 | Bronze content | Raw columns, original names, original string values, plus ingest metadata | Lets Silver be rebuilt and DQ be audited against what was received |
 | Bronze types | Read every column as string (no `inferSchema`) | Avoids silent coercion; TotalCharges must be seen as received |

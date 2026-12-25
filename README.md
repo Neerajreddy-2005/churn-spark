@@ -173,6 +173,7 @@ Churn-Spark/
         generic/            Mode 2: reader (CSV/XLSX), profile, suggestions, general checks, training
         integration/        Supabase worker (dataset_worker.py for Mode 2), admin CLI, migration runner
       jobs/                 Databricks Job entry (run_pipeline.py) and evidence export
+      airflow/              local Airflow: image, compose file, monthly workflow (dags/churn_monthly.py)
       databricks.yml        Databricks Asset Bundle: the scheduled serverless job
       tests/                pytest, local SparkSession fixture
       config/               dq_rules.json (DQ rules and thresholds), no secrets
@@ -323,7 +324,7 @@ It writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless
 
 Every pipeline run, including a failed one, appends one line per run to `data/evidence/pipeline_runs.jsonl` (local history, git-ignored) and rewrites `data/evidence/pipeline_run.json` with per-stage status, seconds and results. A failing stage stops the run and is recorded with its error. Runtime is measured, not targeted.
 
-Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 142 passed on this Windows laptop on 2026-12-25 in 2 min 33 s with coverage; 139 passed and 3 were skipped in 28 s on GitHub Actions (ubuntu-latest); coverage of `src/` in the quick tier 47% on that CI run (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
+Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests, before the 5 added with Airflow: 142 passed on this Windows laptop on 2026-12-25 in 2 min 33 s with coverage; 139 passed and 3 were skipped in 28 s on GitHub Actions (ubuntu-latest); coverage of `src/` in the quick tier 47% on that CI run (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
 
 ## Runbook: what a run produces and how to read it
 
@@ -352,6 +353,34 @@ Run `python -m src.pipeline` from `backend/pipeline/`. A good run ends with ever
 - Any `fail` stops the run with `Reconciliation failed: <check ids>`. A failure means the transformation changed the numbers; it is a bug to fix, not a threshold to loosen.
 
 **Common problems.** `Column mismatch. Missing: [...]` means the file is not the Telco layout (use bring-your-own dataset on the website instead). A Spark start that hangs for minutes is a Maven lookup: copy the jars into `backend/pipeline/jars/` (see `src/config/settings.py`). A `JAVA_HOME ... has no bin\java` error means `JAVA_HOME` points at the wrong folder.
+
+## Monthly runs with Airflow (local)
+
+`backend/pipeline/airflow/dags/churn_monthly.py` runs one month as nine tasks: get the month's file, then the eight stages of `src/pipeline.py` (without the SQL Server copy, which needs the laptop's Windows sign-in).
+
+- **Retry:** a failed task is tried twice more by itself; finished tasks are not repeated.
+- **Stop:** if data quality or reconciliation fails, the month stops there without a retry, the warehouse is not touched, and an alert is written to `/churn-data/alerts.jsonl` (a file; no email is sent).
+- **Backfill:** each month has its own data folder, so retrying an old month can't read a newer month's tables. Only the warehouse with the customer history is shared.
+- **Data:** the first month (2026-07 here) is the real IBM file, which has no date of its own. The five later months are **synthetic**, generated from it.
+
+Run it from `backend/pipeline/`, with the IBM file in `data/raw/`. It needs about 3 GB of free memory:
+
+```
+docker compose -f airflow/compose.yaml up --build -d
+docker compose -f airflow/compose.yaml exec airflow cat /opt/airflow/db/passwords.json     # user admin, http://localhost:8080
+docker compose -f airflow/compose.yaml exec airflow airflow backfill create --dag-id churn_monthly --from-date 2026-07-01 --to-date 2026-12-01 --max-active-runs 1
+docker compose -f airflow/compose.yaml exec airflow airflow dags unpause churn_monthly
+docker compose -f airflow/compose.yaml down                                                # stop; add -v to delete its data too
+```
+
+**Measured on the laptop (2026-12-25):** 6 of 6 months succeeded, one at a time, in about 5 to 6 minutes each, with at most 2.4 GB of memory in the container. Afterwards 42,508 of 42,508 contracts per customer and month matched the monthly files. Two failures were caused on purpose:
+
+- the September `gold` process was killed: Airflow ran `gold` again by itself (the second try succeeded) and no earlier task was repeated;
+- the December file was replaced with one holding planted defects: the month stopped at `dq`, the six tasks after it did not run, the customer history was unchanged, and the alert was written. The month was then loaded again from the right file.
+
+Every attempt is in `data/evidence/airflow_runs.json`.
+
+![Airflow: the September gold task, killed on the first try and successful on the second](docs/airflow.png)
 
 ## Databricks Free Edition
 
@@ -394,7 +423,7 @@ Every number below is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) with its proof f
 - Designed a SQL Server star schema (fact 7,043 rows, 3 dimensions; 21/21 cross-checks against Delta) and a Power BI report; SQL analysis showed 139,130.85 of 456,116.60 monthly revenue (30.50%) came from customers who churned.
 - Trained an explainable Spark MLlib logistic regression churn model (held-out AUC-ROC 0.8328) with top-3 reasons per customer and no label leakage; its top 20% riskiest customers capture 49.33% of churners (lift 2.47).
 - Built and deployed a retention workbench (React + TypeScript on Netlify, Supabase with row-level security): 63/63 live RLS checks and 130/130 admin-panel checks pass; Lighthouse 100 accessibility and 100 SEO; CSP, HSTS and clickjacking headers verified on the live site.
-- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 189 pytest tests, 139 of them run in CI in under 30 s.
+- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 194 pytest tests, 144 of them run in CI.
 
 ## Interview notes
 
@@ -422,7 +451,7 @@ How to talk about this project, and the real problems hit while building it. Eve
 | Bring your own dataset | 4 public churn files trained on their own columns: holdout AUC 0.770 (bank), 0.902 (SaaS), 0.903 (e-commerce), 0.868 (IBM 33-column); reconciliation all pass; a non-churn file gets exploration only | `mode2_datasets.json` |
 | Leakage guard | Outcome columns put back are caught: 2 removed at single-column AUC 1.000, 1 flagged at 0.948 | `mode2_datasets.json` (`leakage columns put back`) |
 | Mode 2 live | 39 of 39 live checks pass (auto-train, change columns, other org blocked, actions only on own scored rows, Excel, broken files) | `datasets_live_test.json` |
-| Automated tests | 189 pytest tests: 142 quick ones, of which CI runs 139 in 28 s (coverage 47%; 3 need the real CSV, which is not in the repository), and 47 integration/live | `pytest`, GitHub Actions log |
+| Automated tests | 194 pytest tests: 147 quick ones, of which CI runs 144 (coverage about 46%; 3 need the real CSV, which is not in the repository), and 47 integration/live | `pytest`, GitHub Actions log |
 | Databricks | Same modules as a scheduled serverless Job; results identical to the laptop (AUC 0.8328, 26/26 reconciliation) | `databricks_run.json`, `databricks_run_history.json` |
 | Scale (synthetic, resampled from 7,043 real rows) | 1M rows: 310.4 s laptop, 273.7 s Databricks; 10M rows: 1,136.4 s laptop; reconciliation exact at every size | `scale_benchmark.json` |
 | Live site | Lighthouse performance 95-100, accessibility 100, SEO 100; security headers verified | `lighthouse.json`, `security_check.json` |

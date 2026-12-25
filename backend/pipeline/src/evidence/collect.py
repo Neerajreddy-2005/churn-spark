@@ -70,6 +70,14 @@ def pipeline_rows():
                        f"{checked - wrong:,}/{checked:,} contracts per customer and month match the source files; "
                        f"{ch['customers']:,} customers, {ch['versions']:,} versions; reloading a month changed nothing: "
                        f"{ch['reload_changed_nothing']}", "customer_history.json", "python -m src.evidence.customer_history"))
+    af = load("airflow_runs.json")
+    if af:
+        h = af["history"]
+        out.append(row("Airflow: 6 months loaded, 5 of them SYNTHETIC",
+                       f"{sum(s == 'success' for s in af['months'].values())}/{len(af['months'])} months succeeded; "
+                       f"{h['customer_months_checked'] - h['customer_months_wrong']:,}/{h['customer_months_checked']:,} contracts match the source files; "
+                       f"{len(af['alerts'])} alert(s) from a deliberately broken file", "airflow_runs.json",
+                       "docker compose -f airflow/compose.yaml up --build -d, then src/evidence/airflow_runs.py"))
     fi = load("fault_injection.json")
     if fi:
         o = fi["overall"]

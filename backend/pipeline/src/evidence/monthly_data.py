@@ -52,13 +52,13 @@ def generate_months(real, count=6, seed=SEED, changes=CONTRACT_CHANGES, leavers=
     return months
 
 
-def write_months(out_dir, source=RAW_CSV, count=6):
+def write_months(out_dir, source=RAW_CSV, count=6, first=SNAPSHOT_MONTH):
     with open(source, newline="", encoding="utf-8-sig") as f:
         real = list(csv.DictReader(f))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {}
-    for month, rows in zip(month_names(count=count), generate_months(real, count)):
+    for month, rows in zip(month_names(first, count), generate_months(real, count)):
         files[month] = out_dir / f"{month}.csv"
         with open(files[month], "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(real[0]), lineterminator="\n")
@@ -70,5 +70,7 @@ def write_months(out_dir, source=RAW_CSV, count=6):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True)
-    for name, path in write_months(parser.parse_args().out).items():
+    parser.add_argument("--first", default=SNAPSHOT_MONTH, help="yyyy-mm given to the real file")
+    args = parser.parse_args()
+    for name, path in write_months(args.out, first=args.first).items():
         print(name, path)

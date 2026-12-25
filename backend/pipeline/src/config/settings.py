@@ -44,7 +44,8 @@ RECON_RESULTS_PATH = DATA_ROOT / "reconciliation" / "reconciliation_results"
 RECON_REPORT_JSON = DATA_ROOT / "reconciliation" / "reconciliation_report.json"
 
 # Warehouse (star schema) and SQL Server serving copy
-WAREHOUSE_DIR = DATA_ROOT / "warehouse"
+# Airflow keeps every month in its own CHURN_DATA_ROOT but shares one warehouse, which holds the customer history.
+WAREHOUSE_DIR = Path(os.environ.get("CHURN_WAREHOUSE_DIR") or DATA_ROOT / "warehouse")
 SNAPSHOT_MONTH = "2026-10"  # assigned: the source file is undated
 SQL_DDL_DIR = PROJECT_ROOT / "sql" / "ddl"
 EVIDENCE_DIR = DATA_ROOT / "evidence"
