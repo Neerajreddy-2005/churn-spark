@@ -10,12 +10,13 @@ interface AuthState {
   profile: Profile | null
   org: Organisation | null
   isPlatformAdmin: boolean
+  unreachable: boolean
   notice: string | null
   reloadProfile: () => void
 }
 
 const AuthContext = createContext<AuthState>({
-  session: null, loading: true, profile: null, org: null, isPlatformAdmin: false, notice: null,
+  session: null, loading: true, profile: null, org: null, isPlatformAdmin: false, unreachable: false, notice: null,
   reloadProfile: () => {},
 })
 
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [org, setOrg] = useState<Organisation | null>(null)
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+  const [unreachable, setUnreachable] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const reloadProfile = useCallback(() => setTick((t) => t + 1), [])
@@ -61,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       setNotice(null)
+      setUnreachable(p.error !== null)
       setProfile(prof)
       // A platform admin can read every organisation, so ask for their own by id.
       const o = prof
@@ -81,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loading = sessionLoading || (!!userId && profileLoading)
   return (
-    <AuthContext.Provider value={{ session, loading, profile, org, isPlatformAdmin, notice, reloadProfile }}>
+    <AuthContext.Provider value={{ session, loading, profile, org, isPlatformAdmin, unreachable, notice, reloadProfile }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,0 +1,214 @@
+{
+ "segments": [
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "overall",
+   "segment": "All",
+   "customers": 7043,
+   "churned": 1869,
+   "churn_rate_pct": 26.54,
+   "mrr": 456116.6,
+   "mrr_lost": 139130.85
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "internet_service",
+   "segment": "DSL",
+   "customers": 2421,
+   "churned": 459,
+   "churn_rate_pct": 18.96,
+   "mrr": 140665.35,
+   "mrr_lost": 22529.2
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "internet_service",
+   "segment": "Fiber optic",
+   "customers": 3096,
+   "churned": 1297,
+   "churn_rate_pct": 41.89,
+   "mrr": 283284.4,
+   "mrr_lost": 114300.05
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "internet_service",
+   "segment": "No",
+   "customers": 1526,
+   "churned": 113,
+   "churn_rate_pct": 7.4,
+   "mrr": 32166.85,
+   "mrr_lost": 2301.6
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "contract",
+   "segment": "Month-to-month",
+   "customers": 3875,
+   "churned": 1655,
+   "churn_rate_pct": 42.71,
+   "mrr": 257294.15,
+   "mrr_lost": 120847.1
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "contract",
+   "segment": "One year",
+   "customers": 1473,
+   "churned": 166,
+   "churn_rate_pct": 11.27,
+   "mrr": 95816.6,
+   "mrr_lost": 14118.45
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "contract",
+   "segment": "Two year",
+   "customers": 1695,
+   "churned": 48,
+   "churn_rate_pct": 2.83,
+   "mrr": 103005.85,
+   "mrr_lost": 4165.3
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "payment_method",
+   "segment": "Bank transfer (automatic)",
+   "customers": 1544,
+   "churned": 258,
+   "churn_rate_pct": 16.71,
+   "mrr": 103745.45,
+   "mrr_lost": 20091.9
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "payment_method",
+   "segment": "Credit card (automatic)",
+   "customers": 1522,
+   "churned": 232,
+   "churn_rate_pct": 15.24,
+   "mrr": 101231.85,
+   "mrr_lost": 17946.6
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "payment_method",
+   "segment": "Electronic check",
+   "customers": 2365,
+   "churned": 1071,
+   "churn_rate_pct": 45.29,
+   "mrr": 180345.0,
+   "mrr_lost": 84288.75
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "payment_method",
+   "segment": "Mailed check",
+   "customers": 1612,
+   "churned": 308,
+   "churn_rate_pct": 19.11,
+   "mrr": 70794.3,
+   "mrr_lost": 16803.6
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "tenure_band",
+   "segment": "0-12",
+   "customers": 2186,
+   "churned": 1037,
+   "churn_rate_pct": 47.44,
+   "mrr": 122629.75,
+   "mrr_lost": 68954.25
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "tenure_band",
+   "segment": "13-24",
+   "customers": 1024,
+   "churned": 294,
+   "churn_rate_pct": 28.71,
+   "mrr": 62829.85,
+   "mrr_lost": 23081.65
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "tenure_band",
+   "segment": "25-48",
+   "customers": 1594,
+   "churned": 325,
+   "churn_rate_pct": 20.39,
+   "mrr": 105093.3,
+   "mrr_lost": 27462.5
+  },
+  {
+   "snapshot_month": "2026-10",
+   "segment_type": "tenure_band",
+   "segment": "49-72",
+   "customers": 2239,
+   "churned": 213,
+   "churn_rate_pct": 9.51,
+   "mrr": 165563.7,
+   "mrr_lost": 19632.45
+  }
+ ],
+ "bands": {
+  "high": 953,
+  "medium": 1665,
+  "low": 4425
+ },
+ "top": [
+  {
+   "customer_id": "7024-OHCCK",
+   "risk_score": 0.8473,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 2 (low)",
+   "snapshot_month": "2026-10"
+  },
+  {
+   "customer_id": "9300-AGZNL",
+   "risk_score": 0.8411,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 1 (low)",
+   "snapshot_month": "2026-10"
+  },
+  {
+   "customer_id": "9497-QCMMS",
+   "risk_score": 0.8409,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 1 (low)",
+   "snapshot_month": "2026-10"
+  },
+  {
+   "customer_id": "8098-LLAZX",
+   "risk_score": 0.8401,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 4 (low)",
+   "snapshot_month": "2026-10"
+  },
+  {
+   "customer_id": "1374-DMZUI",
+   "risk_score": 0.8397,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 4 (low)",
+   "snapshot_month": "2026-10"
+  },
+  {
+   "customer_id": "2720-WGKHP",
+   "risk_score": 0.8371,
+   "risk_band": "high",
+   "reason_1": "tenure_months = 2 (low)",
+   "snapshot_month": "2026-10"
+  }
+ ],
+ "run": {
+  "run_id": "a04c22986e6f4f8fb52c37ff73b7f488",
+  "finished_at": "2026-12-25T20:25:01.265534+05:30",
+  "dq_summary": {
+   "pass": 19,
+   "warn": 1
+  },
+  "recon_summary": {
+   "pass": 26
+  }
+ }
+}

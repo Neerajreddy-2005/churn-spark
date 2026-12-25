@@ -12,11 +12,14 @@ import { Select } from '../Select'
 import { fmtReason, fmtDay, fmtMoney, fmtMonth, fmtNum, fmtPct, fmtRisk, label } from '../format'
 import { RISK_BANDS, type CustomerScore, type PipelineRun, type RiskBand, type SegmentAggregate } from '../types'
 
-interface MonthData {
+type TopCustomer = Pick<CustomerScore, 'customer_id' | 'snapshot_month' | 'risk_score' | 'risk_band' | 'reason_1'>
+type RunSummary = Pick<PipelineRun, 'run_id' | 'finished_at' | 'dq_summary' | 'recon_summary'>
+
+export interface MonthData {
   segments: SegmentAggregate[]
   bands: Record<RiskBand, number>
-  top: CustomerScore[]
-  run: PipelineRun | null
+  top: TopCustomer[]
+  run: RunSummary | null
 }
 
 export default function Overview() {
@@ -73,7 +76,7 @@ export default function Overview() {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-const source = (run: PipelineRun | null) => {
+const source = (run: RunSummary | null) => {
   if (!run) return <span className="src">No finished pipeline run is recorded for this month.</span>
   const dq = run.dq_summary ?? {}
   const rc = run.recon_summary ?? {}
@@ -85,7 +88,8 @@ const source = (run: PipelineRun | null) => {
   )
 }
 
-function MonthView({ d }: { d: MonthData }) {
+// sample: the public page, where the other screens can't be opened.
+export function MonthView({ d, sample = false }: { d: MonthData; sample?: boolean }) {
   const go = useGo()
   const overall = d.segments.find((s) => s.segment_type === 'overall')
   const scored = d.bands.high + d.bands.medium + d.bands.low
@@ -94,7 +98,7 @@ function MonthView({ d }: { d: MonthData }) {
   const labelled = overall?.churned != null
   const seg = (t: string) => d.segments.filter((s) => s.segment_type === t)
 
-  const open = (e: MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>, c: CustomerScore) => {
+  const open = (e: MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>, c: TopCustomer) => {
     const id = e.currentTarget.querySelector<HTMLElement>('.id')
     if (id) id.style.viewTransitionName = 'customer-id'
     go(`/customers/${encodeURIComponent(c.customer_id)}?month=${c.snapshot_month}`)
@@ -160,7 +164,7 @@ function MonthView({ d }: { d: MonthData }) {
         <section className="panel">
           <div className="panel-head">
             <h2>Most at risk</h2>
-            <Link to="/customers" className="sub">View all {fmtNum(d.bands.high)} high-risk</Link>
+            {!sample && <Link to="/customers" className="sub">View all {fmtNum(d.bands.high)} high-risk</Link>}
           </div>
           {d.top.length === 0 ? (
             <p className="empty-line">No customers were scored for this month.</p>
@@ -170,8 +174,11 @@ function MonthView({ d }: { d: MonthData }) {
                 <thead><tr><th>Customer</th><th className="hide-sm">Top reason</th><th className="num">Risk</th><th><span className="sr-only">Band</span></th></tr></thead>
                 <tbody>
                   {d.top.map((c) => (
-                    <tr key={c.customer_id} className="clickable" tabIndex={0} aria-label={`Open customer ${c.customer_id}`}
-                      onClick={(e) => open(e, c)} onKeyDown={(e) => { if (e.key === 'Enter') open(e, c) }}>
+                    <tr key={c.customer_id} {...(!sample && {
+                      className: 'clickable', tabIndex: 0, 'aria-label': `Open customer ${c.customer_id}`,
+                      onClick: (e: MouseEvent<HTMLElement>) => open(e, c),
+                      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter') open(e, c) },
+                    })}>
                       <td className="id">{c.customer_id}</td>
                       <td className="wrap muted hide-sm">{fmtReason(c.reason_1)}</td>
                       <td className="num">{fmtRisk(c.risk_score)}</td>

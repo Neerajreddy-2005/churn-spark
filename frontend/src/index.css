@@ -466,6 +466,11 @@ table.audit td:first-child { white-space: nowrap; }
 .auth-simple { min-height: 100%; display: grid; place-items: center; align-content: center; gap: 16px; padding: 18px; }
 .auth-simple .wordmark { color: var(--frame-ink); }
 
+/* Public sample page: the signed-in frame without the side menu. */
+.shell.public { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px 1fr; }
+.shell.public .sheet { margin-left: 8px; }
+.topbar .signin-link { color: var(--frame-ink); font-weight: 600; }
+
 .auth-headline span { white-space: nowrap; }
 
 /* ---------- animated select (filters) ---------- */

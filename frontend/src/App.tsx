@@ -14,6 +14,7 @@ import {
 
 // Routes load on demand, so the sign-in page does not download every screen.
 const Login = lazy(() => import('./pages/Login'))
+const Sample = lazy(() => import('./pages/Sample'))
 const Overview = lazy(() => import('./pages/Overview'))
 const Upload = lazy(() => import('./pages/Upload'))
 const Runs = lazy(() => import('./pages/Runs'))
@@ -33,7 +34,7 @@ const AccountPassword = lazy(() => import('./pages/AccountPassword'))
 const MfaGate = lazy(() => import('./pages/MfaGate'))
 
 function Shell() {
-  const { session, loading, org, profile, isPlatformAdmin } = useAuth()
+  const { session, loading, org, profile, isPlatformAdmin, unreachable } = useAuth()
   const { pathname } = useLocation()
   const go = useGo()
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -73,8 +74,17 @@ function Shell() {
       <div className="auth-simple">
         <span className="wordmark"><Mark />Churn-Spark</span>
         <div className="auth-sheet">
-          <h1>Your account isn't set up yet</h1>
-          <p className="muted">Ask your manager or administrator to finish setting up your account, then sign in again.</p>
+          {unreachable ? (
+            <>
+              <h1>Your account can't be loaded</h1>
+              <p className="muted">The server isn't answering right now. Try again later, or <Link to="/sample">see the sample results</Link>.</p>
+            </>
+          ) : (
+            <>
+              <h1>Your account isn't set up yet</h1>
+              <p className="muted">Ask your manager or administrator to finish setting up your account, then sign in again.</p>
+            </>
+          )}
           <button className="plain" onClick={signOut}>Sign out</button>
         </div>
       </div>
@@ -153,6 +163,7 @@ export default function App() {
       <Handoff />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/sample" element={<Sample />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<Shell />}>

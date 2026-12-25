@@ -48,6 +48,8 @@ export default function Login() {
     if (error) {
       // One message for every credential failure, so the page never tells whether an email has an account.
       setError(error.status === 429 ? 'Too many attempts. Wait a minute and try again.'
+        // No status or a 5xx: the server didn't answer (the free back end pauses), so the password was never checked.
+        : !error.status || error.status >= 500 ? "The server can't be reached right now. You can still see the sample results below."
         : 'Email or password is incorrect.')
       setBusy(false)
       return
@@ -71,7 +73,7 @@ export default function Login() {
         </label>
         <button type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
       </form>
-      <div className="auth-links"><Link to="/forgot-password">Forgot password?</Link></div>
+      <div className="auth-links"><Link to="/forgot-password">Forgot password?</Link><Link to="/sample">See sample results</Link></div>
     </AuthLayout>
   )
 }

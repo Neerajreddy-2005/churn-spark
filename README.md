@@ -8,7 +8,7 @@ Status: pipeline, warehouse, Power BI, churn model, Supabase back end, the live 
 
 Design details are in [docs/SPEC.md](docs/SPEC.md). Column and table definitions are in [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md). The website's design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
-**Live site: [churn-spark.netlify.app](https://churn-spark.netlify.app).** Its Supabase back end is on the free tier, which pauses after a week without visits, so after a quiet week the site may not load data until it is woken up. The demo video below is always available.
+**Live site: [churn-spark.netlify.app](https://churn-spark.netlify.app).** Its Supabase back end is on the free tier, which pauses after a week without visits, so after a quiet week sign-in may not work until it is woken up. The [sample results](https://churn-spark.netlify.app/sample) and the demo video below are always available: the sample page needs no sign-in and shows the saved numbers of a real run on the public IBM file.
 
 ## Demo
 
@@ -320,7 +320,9 @@ End-to-end test of the live website (Playwright, uses your installed Chrome). Ru
 npm run e2e     # signed-out redirect, wrong-password error, then 5 pages at desktop and phone width; fails on any console, page or network error
 ```
 
-It writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless browser messages are ignored on purpose: the CSP blocking the inline script Netlify injects, and requests the app cancels while navigating.
+`npx playwright test sample --reporter=list` runs only the public sample page and the "server unreachable" message, with every Supabase request blocked; it needs no login. After a new full pipeline run, `python -m src.evidence.sample_overview` (from `backend/pipeline`) refreshes the saved sample.
+
+`npm run e2e` writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless browser messages are ignored on purpose: the CSP blocking the inline script Netlify injects, and requests the app cancels while navigating.
 
 Every pipeline run, including a failed one, appends one line per run to `data/evidence/pipeline_runs.jsonl` (local history, git-ignored) and rewrites `data/evidence/pipeline_run.json` with per-stage status, seconds and results. A failing stage stops the run and is recorded with its error. Runtime is measured, not targeted.
 
