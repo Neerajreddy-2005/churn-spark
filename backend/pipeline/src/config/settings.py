@@ -60,8 +60,9 @@ REQUIRED_JARS = ("io.delta_delta-spark_2.12-3.3.3", "io.delta_delta-storage-3.3.
                  "org.postgresql_postgresql-42.7.4")
 
 # Churn model (Phase 6)
-# On Databricks the model lives in the Volume next to the data.
-MODEL_DIR = (DATA_ROOT / "models" if os.environ.get("CHURN_DATA_ROOT") else PROJECT_ROOT / "models") / "churn_lr"
+# On Databricks the model lives in the Volume next to the data. Airflow sets CHURN_MODEL_DIR: all months use one model.
+MODEL_DIR = Path(os.environ["CHURN_MODEL_DIR"]) if os.environ.get("CHURN_MODEL_DIR") else (DATA_ROOT / "models" if os.environ.get("CHURN_DATA_ROOT") else PROJECT_ROOT / "models") / "churn_lr"
 MODEL_METRICS_JSON = EVIDENCE_DIR / "model_metrics.json"
 MODEL_SCORING_JSON = EVIDENCE_DIR / "model_scoring.json"
+MODEL_MONITORING_JSON = EVIDENCE_DIR / "model_monitoring.json"
 MODEL_SCORES_PATH = DATA_ROOT / "model" / "customer_scores"

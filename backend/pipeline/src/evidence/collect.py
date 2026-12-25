@@ -76,8 +76,10 @@ def pipeline_rows():
         out.append(row("Airflow: 6 months loaded, 5 of them SYNTHETIC",
                        f"{sum(s == 'success' for s in af['months'].values())}/{len(af['months'])} months succeeded; "
                        f"{h['customer_months_checked'] - h['customer_months_wrong']:,}/{h['customer_months_checked']:,} contracts match the source files; "
-                       f"{len(af['alerts'])} alert(s) from a deliberately broken file", "airflow_runs.json",
-                       "docker compose -f airflow/compose.yaml up --build -d, then src/evidence/airflow_runs.py"))
+                       f"{sum('error' in a for a in af['alerts'])} alert(s) from a deliberately broken file; "
+                       f"monitoring: {sum(r['status'] == 'ok' for r in af['monitoring'].values())} months ok, "
+                       f"{sum(r['status'] == 'warn' for r in af['monitoring'].values())} warned", "airflow_runs.json",
+                       "docker compose up --build -d airflow, then src/evidence/airflow_runs.py"))
     fi = load("fault_injection.json")
     if fi:
         o = fi["overall"]
@@ -104,6 +106,15 @@ def model_rows():
             f"churners; the model at the same share catches {b['model_capture_at_same_flagged_share']['capture_rate_pct']}%",
             "model_metrics.json", "python -m src.model.train"),
     ]
+    mm = load("model_monitoring_proof.json")
+    if mm:
+        r = mm["reports"]
+        normal, inputs, outcomes = r[mm["normal_month"]], r["inputs_drifted"], r["outcomes_drifted"]
+        out.append(row("Model monitoring on SYNTHETIC months",
+                       f"normal month: {normal['status']}; prices and contracts changed on purpose: {inputs['status']} "
+                       f"(PSI {inputs['input_psi']['monthly_charges']:.2f} and {inputs['input_psi']['contract']:.2f}); outcomes shuffled on purpose: "
+                       f"{outcomes['status']} (AUC {outcomes['auc_this_month']} against {outcomes['auc_at_training']} at training)",
+                       "model_monitoring_proof.json", "python -m src.evidence.model_monitoring"))
     if s:
         c = s["band_counts"]
         out.append(row("Customers scored with top-3 reasons", f"{s['customers_scored']:,} (high {c['high']:,}, medium "

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-25T16:31:41.248035+00:00",
+  "timestamp": "2026-12-25T18:51:58.173241+00:00",
   "first_month_is_real_file": true,
   "later_months": "SYNTHETIC",
   "months": {
@@ -538,6 +538,150 @@
       "state": "success",
       "seconds": 41.3,
       "started_utc": "2026-12-25 16:29:20.342847"
+    },
+    {
+      "month": "2026-07",
+      "task": "train",
+      "try": 2,
+      "state": "success",
+      "seconds": 63.9,
+      "started_utc": "2026-12-25 18:40:01.200105"
+    },
+    {
+      "month": "2026-07",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 67.4,
+      "started_utc": "2026-12-25 18:41:06.061348"
+    },
+    {
+      "month": "2026-07",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 35.1,
+      "started_utc": "2026-12-25 18:42:13.578982"
+    },
+    {
+      "month": "2026-08",
+      "task": "train",
+      "try": 2,
+      "state": "skipped",
+      "seconds": 0.3,
+      "started_utc": "2026-12-25 18:43:15.102697"
+    },
+    {
+      "month": "2026-08",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 65.7,
+      "started_utc": "2026-12-25 18:43:16.437561"
+    },
+    {
+      "month": "2026-08",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 35.1,
+      "started_utc": "2026-12-25 18:44:22.605544"
+    },
+    {
+      "month": "2026-09",
+      "task": "train",
+      "try": 2,
+      "state": "skipped",
+      "seconds": 0.2,
+      "started_utc": "2026-12-25 18:45:00.016751"
+    },
+    {
+      "month": "2026-09",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 52.8,
+      "started_utc": "2026-12-25 18:45:01.197133"
+    },
+    {
+      "month": "2026-09",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 31.1,
+      "started_utc": "2026-12-25 18:45:54.282063"
+    },
+    {
+      "month": "2026-10",
+      "task": "train",
+      "try": 2,
+      "state": "skipped",
+      "seconds": 0.2,
+      "started_utc": "2026-12-25 18:46:26.058930"
+    },
+    {
+      "month": "2026-10",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 54.4,
+      "started_utc": "2026-12-25 18:46:27.255076"
+    },
+    {
+      "month": "2026-10",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 30.5,
+      "started_utc": "2026-12-25 18:47:22.691950"
+    },
+    {
+      "month": "2026-11",
+      "task": "train",
+      "try": 2,
+      "state": "skipped",
+      "seconds": 0.1,
+      "started_utc": "2026-12-25 18:47:55.275525"
+    },
+    {
+      "month": "2026-11",
+      "task": "score",
+      "try": 2,
+      "state": "success",
+      "seconds": 46.3,
+      "started_utc": "2026-12-25 18:47:56.362346"
+    },
+    {
+      "month": "2026-11",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 29.1,
+      "started_utc": "2026-12-25 18:48:42.737989"
+    },
+    {
+      "month": "2026-12",
+      "task": "train",
+      "try": 3,
+      "state": "skipped",
+      "seconds": 0.1,
+      "started_utc": "2026-12-25 18:49:14.028933"
+    },
+    {
+      "month": "2026-12",
+      "task": "score",
+      "try": 3,
+      "state": "success",
+      "seconds": 51.0,
+      "started_utc": "2026-12-25 18:49:14.406069"
+    },
+    {
+      "month": "2026-12",
+      "task": "monitor",
+      "try": 1,
+      "state": "success",
+      "seconds": 29.8,
+      "started_utc": "2026-12-25 18:50:05.925121"
     }
   ],
   "not_successful": [
@@ -565,8 +709,112 @@
       "task": "dq",
       "tries": 2,
       "error": "Bash command failed. The command returned a non-zero exit code 1."
+    },
+    {
+      "time": "2026-12-25T18:46:25+00:00",
+      "month": "2026-09",
+      "task": "monitor",
+      "attempt": 1,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.28)"
+      ]
+    },
+    {
+      "time": "2026-12-25T18:47:53+00:00",
+      "month": "2026-10",
+      "task": "monitor",
+      "attempt": 1,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ]
+    },
+    {
+      "time": "2026-12-25T18:49:11+00:00",
+      "month": "2026-11",
+      "task": "monitor",
+      "attempt": 1,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ]
+    },
+    {
+      "time": "2026-12-25T18:50:35+00:00",
+      "month": "2026-12",
+      "task": "monitor",
+      "attempt": 1,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ]
     }
   ],
+  "monitoring": {
+    "2026-07": {
+      "status": "ok",
+      "reasons": [],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7043,
+      "score_psi": 0.0004,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8328
+    },
+    "2026-08": {
+      "status": "ok",
+      "reasons": [],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7053,
+      "score_psi": 0.0009,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.831
+    },
+    "2026-09": {
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.28)"
+      ],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7073,
+      "score_psi": 0.0018,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8272
+    },
+    "2026-10": {
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7093,
+      "score_psi": 0.0049,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.824
+    },
+    "2026-11": {
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7113,
+      "score_psi": 0.0073,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8223
+    },
+    "2026-12": {
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "model_version": "ef383e02555d49bdb85adf5eeebb7ca7",
+      "customers": 7133,
+      "score_psi": 0.0096,
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8155
+    }
+  },
   "history": {
     "customer_months_checked": 42508,
     "customer_months_wrong": 0,

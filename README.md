@@ -166,14 +166,14 @@ Churn-Spark/
         transformations/    silver.py, gold.py, features.py
         reconciliation/     independent source calculations, checks, report
         warehouse/          star.py (Delta star schema)
-        model/              feature pipeline, training, scoring, reasons
+        model/              feature pipeline, training, scoring, reasons, monitoring
         analysis/           runs sql/analysis and writes docs/INSIGHTS.md
         evidence/           fault injection proof, Mode 2 real-dataset evidence
         output/             SQL Server setup and writer
         generic/            Mode 2: reader (CSV/XLSX), profile, suggestions, general checks, training
         integration/        Supabase worker (dataset_worker.py for Mode 2), admin CLI, migration runner
       jobs/                 Databricks Job entry (run_pipeline.py) and evidence export
-      airflow/              local Airflow: image, compose file, monthly workflow (dags/churn_monthly.py)
+      airflow/              local Airflow: image, monthly workflow (dags/churn_monthly.py)
       databricks.yml        Databricks Asset Bundle: the scheduled serverless job
       tests/                pytest, local SparkSession fixture
       config/               dq_rules.json (DQ rules and thresholds), no secrets
@@ -324,7 +324,7 @@ It writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless
 
 Every pipeline run, including a failed one, appends one line per run to `data/evidence/pipeline_runs.jsonl` (local history, git-ignored) and rewrites `data/evidence/pipeline_run.json` with per-stage status, seconds and results. A failing stage stops the run and is recorded with its error. Runtime is measured, not targeted.
 
-Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests, before the 5 added with Airflow: 142 passed on this Windows laptop on 2026-12-25 in 2 min 33 s with coverage; 139 passed and 3 were skipped in 28 s on GitHub Actions (ubuntu-latest); coverage of `src/` in the quick tier 47% on that CI run (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
+Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 157 passed on this Windows laptop on 2026-12-26 in 2 min 19 s with coverage; GitHub Actions skips 3 of them; coverage of `src/` in the quick tier 47% (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
 
 ## Runbook: what a run produces and how to read it
 
@@ -356,31 +356,61 @@ Run `python -m src.pipeline` from `backend/pipeline/`. A good run ends with ever
 
 ## Monthly runs with Airflow (local)
 
-`backend/pipeline/airflow/dags/churn_monthly.py` runs one month as nine tasks: get the month's file, then the eight stages of `src/pipeline.py` (without the SQL Server copy, which needs the laptop's Windows sign-in).
+`backend/pipeline/airflow/dags/churn_monthly.py` runs one month as ten tasks: get the month's file, the eight stages of `src/pipeline.py` (without the SQL Server copy, which needs the laptop's Windows sign-in), then the model check described below. It shares `compose.yaml` with the upload worker, but only starts when you name it.
 
 - **Retry:** a failed task is tried twice more by itself; finished tasks are not repeated.
 - **Stop:** if data quality or reconciliation fails, the month stops there without a retry, the warehouse is not touched, and an alert is written to `/churn-data/alerts.jsonl` (a file; no email is sent).
-- **Backfill:** each month has its own data folder, so retrying an old month can't read a newer month's tables. Only the warehouse with the customer history is shared.
+- **Backfill:** each month has its own data folder, so retrying an old month can't read a newer month's tables. Only the warehouse with the customer history and the model are shared.
 - **Data:** the first month (2026-07 here) is the real IBM file, which has no date of its own. The five later months are **synthetic**, generated from it.
 
 Run it from `backend/pipeline/`, with the IBM file in `data/raw/`. It needs about 3 GB of free memory:
 
 ```
-docker compose -f airflow/compose.yaml up --build -d
-docker compose -f airflow/compose.yaml exec airflow cat /opt/airflow/db/passwords.json     # user admin, http://localhost:8080
-docker compose -f airflow/compose.yaml exec airflow airflow backfill create --dag-id churn_monthly --from-date 2026-07-01 --to-date 2026-12-01 --max-active-runs 1
-docker compose -f airflow/compose.yaml exec airflow airflow dags unpause churn_monthly
-docker compose -f airflow/compose.yaml down                                                # stop; add -v to delete its data too
+docker compose up --build -d airflow
+docker compose exec airflow cat /opt/airflow/db/passwords.json     # user admin, http://localhost:8080
+docker compose exec airflow airflow backfill create --dag-id churn_monthly --from-date 2026-07-01 --to-date 2026-12-01 --max-active-runs 1
+docker compose exec airflow airflow dags unpause churn_monthly
+docker compose stop airflow                                    # stop; its data is kept
 ```
 
 **Measured on the laptop (2026-12-25):** 6 of 6 months succeeded, one at a time, in about 5 to 6 minutes each, with at most 2.4 GB of memory in the container. Afterwards 42,508 of 42,508 contracts per customer and month matched the monthly files. Two failures were caused on purpose:
 
 - the September `gold` process was killed: Airflow ran `gold` again by itself (the second try succeeded) and no earlier task was repeated;
-- the December file was replaced with one holding planted defects: the month stopped at `dq`, the six tasks after it did not run, the customer history was unchanged, and the alert was written. The month was then loaded again from the right file.
+- the December file was replaced with one holding planted defects: the month stopped at `dq`, the six tasks after it (there was no `monitor` task yet) did not run, the customer history was unchanged, and the alert was written. The month was then loaded again from the right file.
 
 Every attempt is in `data/evidence/airflow_runs.json`.
 
 ![Airflow: the September gold task, killed on the first try and successful on the second](docs/airflow.png)
+
+## Model monitoring
+
+In the monthly Airflow runs only the first month trains the model. Every later month is scored with that same model and then compared with its training data by `backend/pipeline/src/model/monitor.py`:
+
+- **Inputs and scores:** the population stability index (PSI) of each input and of the risk score. The limit is 0.20, the usual rule of thumb.
+- **AUC:** once the file says who left, measured only on customers outside the training set. The limit is a fall of 0.05.
+
+| Result | When | What happens |
+|---|---|---|
+| `ok` | nothing passed a limit | the model stays |
+| `warn` | an input moved, but not the scores or the AUC | the model stays; an alert asks a person to look at that input |
+| `retrain` | the scores moved or the AUC fell | an alert asks a person to train again; until then the old model stays |
+
+The model is never replaced automatically, and drift doesn't fail the month. Measured on 2026-12-26 (every file except the first month is **synthetic**):
+
+| File | Result | Score PSI | Highest input PSI | AUC (0.8328 at training) |
+|---|---|---|---|---|
+| Month 2, normal | `ok` | 0.001 | tenure 0.01 | 0.831 |
+| Months 3 to 6 | `warn` | 0.002 to 0.010 | tenure 0.28 to 0.29 | 0.827 falling to 0.816 |
+| Month 2 with prices up 30% and half of the long contracts made monthly | `warn` | 0.059 | monthly charges 1.67 | 0.823 |
+| Month 2 with half of the outcomes shuffled | `retrain` | 0.001 | tenure 0.01 | 0.645 |
+
+Months 3 to 6 were not broken on purpose. The generator adds only 50 new customers a month while the real file has 613 in their first month, so short tenures really do disappear, and the check notices. The synthetic outcomes are copied from the real file, so these AUC values show that the check works, not how the model would age with real customers.
+
+Proof: `data/evidence/model_monitoring_proof.json` (`python -m src.evidence.model_monitoring`, about 4 minutes); the six months gave the same results in Airflow (`airflow_runs.json`). To train again on a month in Airflow, first train beside the model in use and read the new AUC. If it is better, repeat the command with `-e CHURN_MODEL_DIR=/churn-data/model`, then clear that month's `score` task on the web page so `score` and `monitor` run again:
+
+```
+docker compose exec -w /opt/churn -e CHURN_DATA_ROOT=/churn-data/2026-12 airflow /opt/pipeline/bin/python -m src.pipeline --stage train --snapshot-month 2026-12
+```
 
 ## Databricks Free Edition
 
@@ -422,8 +452,9 @@ Every number below is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) with its proof f
 - Built a PySpark and Delta Lake medallion pipeline (Bronze/Silver/Gold) on 7,043 customer records with 20 automated data-quality rules and 26 exact reconciliation checks (26/26 pass) against an independent pure-Python recount; fault injection planted 425 defects and all 450 expected failing rows were caught, and a bad file is blocked before Silver.
 - Designed a SQL Server star schema (fact 7,043 rows, 3 dimensions; 21/21 cross-checks against Delta) and a Power BI report; SQL analysis showed 139,130.85 of 456,116.60 monthly revenue (30.50%) came from customers who churned.
 - Trained an explainable Spark MLlib logistic regression churn model (held-out AUC-ROC 0.8328) with top-3 reasons per customer and no label leakage; its top 20% riskiest customers capture 49.33% of churners (lift 2.47).
+- Added model monitoring (input and score drift by PSI, AUC on customers outside the training set): on synthetic months it stayed quiet on a normal one, warned when prices and contracts were changed, and asked for a retrain when half of the outcomes were shuffled (AUC 0.645 against 0.833).
 - Built and deployed a retention workbench (React + TypeScript on Netlify, Supabase with row-level security): 63/63 live RLS checks and 130/130 admin-panel checks pass; Lighthouse 100 accessibility and 100 SEO; CSP, HSTS and clickjacking headers verified on the live site.
-- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 194 pytest tests, 144 of them run in CI.
+- Ran the same modules as a scheduled Databricks serverless Job writing Unity Catalog tables (results identical to the laptop), and benchmarked the full pipeline on synthetic data resampled from the real rows: 10M rows in 1,136 s on a laptop, 1M rows in 274 s on Databricks; 205 pytest tests, 154 of them run in CI.
 
 ## Interview notes
 
@@ -442,6 +473,7 @@ How to talk about this project, and the real problems hit while building it. Eve
 | Reconciliation | 26 exact checks, all pass, against an independent Python recount | `reconciliation_report.json` |
 | Fault injection | 425 defects planted across 17 rules; all 450 expected failing rows detected (some defects trip two rules); every rule exact; the bad file is blocked | `fault_injection.json` (`overall`) |
 | Churn model | Test AUC 0.8328 (train 0.8489), no label leakage | `model_metrics.json` |
+| Model monitoring (synthetic months) | normal month `ok`; changed prices and contracts `warn`; half of the outcomes shuffled `retrain` (AUC 0.645) | `model_monitoring_proof.json` |
 | Model vs simple rule | Calling the top 20% by risk reaches 49.33% of churners; the "month-to-month" rule reaches 31.98% at the same budget | `model_metrics.json` (`capture.top_20`, `baseline.rule_capture_at_budget_pct`) |
 | Business finding | Monthly revenue lost 139,130.85 of 456,116.60 (30.50%) | `analysis/02_revenue_at_risk.json` |
 | Riskiest segment | Month-to-month + fiber + electronic check + no tech support + no security: 651 of 989 churned (65.82%); 651 of all 1,869 churners = 34.8% | `analysis/07_high_risk_profiles.json`, `analysis/01_churn_overview.json` |
@@ -451,7 +483,7 @@ How to talk about this project, and the real problems hit while building it. Eve
 | Bring your own dataset | 4 public churn files trained on their own columns: holdout AUC 0.770 (bank), 0.902 (SaaS), 0.903 (e-commerce), 0.868 (IBM 33-column); reconciliation all pass; a non-churn file gets exploration only | `mode2_datasets.json` |
 | Leakage guard | Outcome columns put back are caught: 2 removed at single-column AUC 1.000, 1 flagged at 0.948 | `mode2_datasets.json` (`leakage columns put back`) |
 | Mode 2 live | 39 of 39 live checks pass (auto-train, change columns, other org blocked, actions only on own scored rows, Excel, broken files) | `datasets_live_test.json` |
-| Automated tests | 194 pytest tests: 147 quick ones, of which CI runs 144 (coverage about 46%; 3 need the real CSV, which is not in the repository), and 47 integration/live | `pytest`, GitHub Actions log |
+| Automated tests | 205 pytest tests: 157 quick ones, of which CI runs 154 (coverage about 47%; 3 need the real CSV, which is not in the repository), and 48 integration/live | `pytest`, GitHub Actions log |
 | Databricks | Same modules as a scheduled serverless Job; results identical to the laptop (AUC 0.8328, 26/26 reconciliation) | `databricks_run.json`, `databricks_run_history.json` |
 | Scale (synthetic, resampled from 7,043 real rows) | 1M rows: 310.4 s laptop, 273.7 s Databricks; 10M rows: 1,136.4 s laptop; reconciliation exact at every size | `scale_benchmark.json` |
 | Live site | Lighthouse performance 95-100, accessibility 100, SEO 100; security headers verified | `lighthouse.json`, `security_check.json` |
@@ -534,7 +566,9 @@ Use the pattern **problem → cause → fix → result** when you tell these. In
 - **"Why logistic regression and not XGBoost?"** It's explainable per customer (the top 3 reasons shown in the app), and it already beats the simple business rule clearly (49.33% vs 31.98% of churners reached with the same effort).
 - **"How is one company's data kept from another?"** Row-level security in Postgres, scoped by the user's company, with 63 live tests that try to cross the boundary and must fail.
 - **"Does it work on my data?"** "If it is customer-level churn data, yes: it profiles the file, checks it and trains a model on your own columns, with the holdout AUC shown. I tested it on four public churn datasets from banking, SaaS, e-commerce and telecom. If it is not churn data, you get the data exploration and a clear message."
-- **"What would you do next?"** Databricks Job with Unity Catalog, CI on GitHub Actions, a faster Docker volume for the worker, and monitoring for model drift.
+- **"What would you do next?"** A faster Docker volume for the worker.
+
+- **"How do you know when the model is out of date?"** Every month is compared with the training data: inputs and scores by PSI, and AUC once the outcomes are known. A moved input is only a warning; moved scores or a fallen AUC ask a person to retrain. Shuffling half of the outcomes moved no input past the limit, and only the AUC check caught it, which is why both are needed.
 
 ### What not to claim
 

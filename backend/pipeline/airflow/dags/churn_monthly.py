@@ -1,8 +1,10 @@
-"""One run per month: file -> bronze -> dq -> silver -> gold -> reconcile -> warehouse -> train -> score.
+"""One run per month: file -> bronze -> dq -> silver -> gold -> reconcile -> warehouse -> train -> score -> monitor.
 
 Each task is one stage of src/pipeline.py in its own process, so a failed stage is retried alone.
 Every month has its own data folder: retrying an old month can't pick up a newer month's tables.
-Only the warehouse (customer history) is shared, and it accepts months in any order.
+The warehouse (customer history) is shared and accepts months in any order. The model is shared too: only
+the first month trains it. Every later month is scored with that same model and then compared with its
+training data (src/model/monitor.py); a person decides when to train again.
 
 July 2026 stands for the real IBM file, which has no date; the later months are SYNTHETIC
 (src/evidence/monthly_data.py). SQL Server is left out: it needs the laptop's Windows sign-in.
@@ -23,14 +25,25 @@ ALERTS = Path("/churn-data/alerts.jsonl")
 PYTHON = "cd /opt/churn && /opt/pipeline/bin/python -m"
 
 
-def alert(context):
-    """Called once a task has failed for good (after its retries)."""
+def write_alert(context, **details):
     ti = context["ti"]
     line = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "month": f"{context['logical_date']:%Y-%m}",
-            "task": ti.task_id, "attempt": ti.try_number, "error": str(context.get("exception"))[:300]}
+            "task": ti.task_id, "attempt": ti.try_number, **details}
     # shortcut: a local file, fine for one person looking at it; send email or chat when others depend on the run
     with ALERTS.open("a", encoding="utf-8") as f:
         f.write(json.dumps(line) + "\n")
+
+
+def alert(context):
+    """Called once a task has failed for good (after its retries)."""
+    write_alert(context, error=str(context.get("exception"))[:300])
+
+
+def drift_alert(context):
+    """Drift doesn't fail the month: the scores are written, and a person gets the warning."""
+    report = json.loads(Path(f"/churn-data/{context['logical_date']:%Y-%m}/evidence/model_monitoring.json").read_text(encoding="utf-8"))
+    if report["status"] != "ok":
+        write_alert(context, status=report["status"], reasons=report["reasons"])
 
 
 with DAG(
@@ -46,7 +59,8 @@ with DAG(
         "execution_timeout": timedelta(minutes=15),
         "on_failure_callback": alert,
         "append_env": True,
-        "env": {"CHURN_DATA_ROOT": f"/churn-data/{MONTH}", "CHURN_WAREHOUSE_DIR": "/churn-data/warehouse"},
+        "env": {"CHURN_DATA_ROOT": f"/churn-data/{MONTH}", "CHURN_WAREHOUSE_DIR": "/churn-data/warehouse",
+                "CHURN_MODEL_DIR": "/churn-data/model"},
     },
     doc_md=__doc__,
 ) as dag:
@@ -58,12 +72,21 @@ with DAG(
             f'cp "$made/{MONTH}.csv" "$CHURN_DATA_ROOT/raw/Telco-Customer-Churn.csv"'
         ),
     )
+    first_month = f"logical_date.strftime('%Y-%m') == '{FIRST_MONTH}'"
     for stage in STAGES:
-        synthetic = f"{{{{ '' if logical_date.strftime('%Y-%m') == '{FIRST_MONTH}' else '--synthetic' }}}}"
+        synthetic = f"{{{{ '' if {first_month} else '--synthetic' }}}}"
         task = BashOperator(
             task_id=stage,
-            bash_command=f"{PYTHON} src.pipeline --stage {stage} --snapshot-month {MONTH} {synthetic}",
+            # Exit code 99 marks the task as skipped: later months keep the model of the first one.
+            bash_command=(f"{{{{ '' if {first_month} else 'exit 99; ' }}}}" if stage == "train" else "")
+            + f"{PYTHON} src.pipeline --stage {stage} --snapshot-month {MONTH} {synthetic}",
             retries=0 if stage in CHECKS else 2,
+            trigger_rule="none_failed" if stage == "score" else "all_success",
         )
         previous >> task
         previous = task
+    previous >> BashOperator(
+        task_id="monitor",
+        bash_command=f"{PYTHON} src.model.monitor --snapshot-month {MONTH}",
+        on_success_callback=drift_alert,
+    )

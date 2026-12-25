@@ -41,6 +41,7 @@ Each is decided but changeable; changing one means updating this section.
 | Pipeline location | Laptop batch job polling Supabase for uploads with status `queued` | Spark is too heavy for free web hosting; mirrors real batch systems. Uploads wait as `queued` until the pipeline runs, which is expected |
 | Secrets | Service-role key only in the laptop git-ignored `.env`; anon key only in the frontend | The service-role key bypasses RLS and must never reach a browser |
 | Model | Spark MLlib logistic regression; per-customer reasons from coefficients x standardised feature values; evaluated on a held-out split, AUC reported as measured | Simple and explainable; reasons can be shown to retention staff |
+| Model monitoring | PSI of inputs and scores against the training rows (limit 0.20), AUC on customers outside the training set (limit: a fall of 0.05). Results: ok, warn or retrain (since 2026-12-26) | A person decides when to retrain, because an automatic retrain on a broken file would replace a good model. So Airflow trains on the first month only |
 | Warehouse | Star schema in SQL Server (`dim_customer`, `dim_date`, `fact_customer_snapshot`, `fact_retention_action`) | Suits Power BI and T-SQL analysis |
 
 ## Evidence and claims
@@ -155,7 +156,7 @@ Status: done.
 
 Goal: an explainable churn model that scores every customer.
 
-Files: `src/model/` (feature pipeline, training, scoring, reasons), `tests/`.
+Files: `src/model/` (feature pipeline, training, scoring, reasons, monitoring), `tests/`.
 
 Acceptance criteria:
 - Spark MLlib pipeline on Silver features: StringIndexer/OneHotEncoder, StandardScaler, LogisticRegression.

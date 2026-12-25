@@ -18,3 +18,39 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 512
+
+  # Local Airflow for the monthly pipeline. It only starts when named:  docker compose up --build -d airflow
+  # Web page: http://localhost:8080 (this computer only). User "admin"; the password is made on first start:
+  #   docker compose exec airflow cat /opt/airflow/db/passwords.json
+  airflow:
+    profiles: [airflow]       # a plain "docker compose up" starts the worker alone: both may run Spark
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: churn-spark-airflow:local
+    command: standalone   # shortcut: one container with SQLite, for one laptop; use Postgres and separate services to share it
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__PARALLELISM: "1"      # one Spark process at a time: memory, and one shared warehouse
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/db/passwords.json
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./data/raw:/source/raw:ro          # the real IBM file
+      - churn_data:/churn-data             # Delta tables, one folder per month, the shared warehouse and model
+      - airflow_db:/opt/airflow/db
+      - airflow_logs:/opt/airflow/logs
+    mem_limit: 3g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:   # fixed names: they were made when Airflow had its own compose file
+  churn_data:
+    name: churn-spark-airflow_churn_data
+  airflow_db:
+    name: churn-spark-airflow_airflow_db
+  airflow_logs:
+    name: churn-spark-airflow_airflow_logs

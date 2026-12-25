@@ -18,6 +18,13 @@ def test_workflow_runs_every_stage_in_pipeline_order_except_sql_server():
     assert CONSTANTS["CHECKS"] < set(STAGES)
 
 
+def test_every_month_uses_the_model_of_the_first_one(tmp_path):
+    env = {**os.environ, "CHURN_DATA_ROOT": str(tmp_path / "2026-08"), "CHURN_MODEL_DIR": str(tmp_path / "model")}
+    out = subprocess.run([sys.executable, "-c", "from src.config import settings as s; print(s.MODEL_DIR)"],
+                         cwd=PROJECT_ROOT, env=env, capture_output=True, text=True, check=True).stdout.strip()
+    assert out == str(tmp_path / "model")
+
+
 def test_workflow_dates_match_the_generated_months():
     dag = next(n for n in ast.walk(TREE) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "DAG")
     dates = {k.arg: "{}-{:02d}".format(*[a.value for a in k.value.args[:2]])

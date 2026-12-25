@@ -1,0 +1,330 @@
+{
+  "timestamp": "2026-12-26T00:07:44.032566+05:30",
+  "seconds": 229.7,
+  "first_month_is_real_file": true,
+  "everything_else": "SYNTHETIC",
+  "statuses": {
+    "2026-10": "ok",
+    "2026-11": "ok",
+    "2026-12": "warn",
+    "2027-01": "warn",
+    "2027-02": "warn",
+    "2027-03": "warn",
+    "inputs_drifted": "warn",
+    "outcomes_drifted": "retrain"
+  },
+  "trained_on": "2026-10",
+  "normal_month": "2026-11",
+  "broken_from": "2026-11",
+  "reports": {
+    "2026-10": {
+      "snapshot_month": "2026-10",
+      "timestamp": "2026-12-26T00:05:45.209387+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7043,
+      "status": "ok",
+      "reasons": [],
+      "score_psi": 0.0004,
+      "input_psi": {
+        "monthly_charges": 0.0004,
+        "online_security": 0.0003,
+        "internet_service": 0.0001,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "paperless_billing": 0.0001,
+        "tenure_months": 0.0001,
+        "gender": 0.0,
+        "contract": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8328,
+      "auc_drop": 0.0,
+      "customers_with_outcome_not_in_training": 1345,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "2026-11": {
+      "snapshot_month": "2026-11",
+      "timestamp": "2026-12-26T00:06:05.522190+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7053,
+      "status": "ok",
+      "reasons": [],
+      "score_psi": 0.0009,
+      "input_psi": {
+        "tenure_months": 0.0126,
+        "monthly_charges": 0.0004,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0002,
+        "contract": 0.0001,
+        "internet_service": 0.0001,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.831,
+      "auc_drop": 0.0018,
+      "customers_with_outcome_not_in_training": 1386,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "2026-12": {
+      "snapshot_month": "2026-12",
+      "timestamp": "2026-12-26T00:06:23.430641+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7073,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.28)"
+      ],
+      "score_psi": 0.0018,
+      "input_psi": {
+        "tenure_months": 0.2847,
+        "monthly_charges": 0.0005,
+        "contract": 0.0004,
+        "online_security": 0.0003,
+        "internet_service": 0.0002,
+        "paperless_billing": 0.0002,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8272,
+      "auc_drop": 0.0056,
+      "customers_with_outcome_not_in_training": 1431,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "2027-01": {
+      "snapshot_month": "2027-01",
+      "timestamp": "2026-12-26T00:06:40.961652+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7093,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "score_psi": 0.0049,
+      "input_psi": {
+        "tenure_months": 0.2925,
+        "contract": 0.0008,
+        "monthly_charges": 0.0005,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0003,
+        "internet_service": 0.0002,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.824,
+      "auc_drop": 0.0088,
+      "customers_with_outcome_not_in_training": 1476,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "2027-02": {
+      "snapshot_month": "2027-02",
+      "timestamp": "2026-12-26T00:06:57.107257+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7113,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "score_psi": 0.0073,
+      "input_psi": {
+        "tenure_months": 0.2863,
+        "contract": 0.0011,
+        "monthly_charges": 0.0005,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0003,
+        "internet_service": 0.0002,
+        "online_backup": 0.0002,
+        "device_protection": 0.0002,
+        "streaming_tv": 0.0002,
+        "multiple_lines": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8223,
+      "auc_drop": 0.0105,
+      "customers_with_outcome_not_in_training": 1522,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "2027-03": {
+      "snapshot_month": "2027-03",
+      "timestamp": "2026-12-26T00:07:15.604087+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7133,
+      "status": "warn",
+      "reasons": [
+        "input tenure_months moved (PSI 0.29)"
+      ],
+      "score_psi": 0.0096,
+      "input_psi": {
+        "tenure_months": 0.2913,
+        "contract": 0.0014,
+        "monthly_charges": 0.0006,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0003,
+        "internet_service": 0.0002,
+        "online_backup": 0.0002,
+        "device_protection": 0.0002,
+        "tech_support": 0.0002,
+        "streaming_tv": 0.0002,
+        "streaming_movies": 0.0002,
+        "multiple_lines": 0.0001,
+        "dependents": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "phone_service": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8155,
+      "auc_drop": 0.0173,
+      "customers_with_outcome_not_in_training": 1563,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "inputs_drifted": {
+      "snapshot_month": "inputs_drifted",
+      "timestamp": "2026-12-26T00:07:29.495380+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7053,
+      "status": "warn",
+      "reasons": [
+        "input contract moved (PSI 0.24)",
+        "input monthly_charges moved (PSI 1.67)"
+      ],
+      "score_psi": 0.0591,
+      "input_psi": {
+        "monthly_charges": 1.6745,
+        "contract": 0.2366,
+        "tenure_months": 0.0126,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0002,
+        "internet_service": 0.0001,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.8228,
+      "auc_drop": 0.01,
+      "customers_with_outcome_not_in_training": 1386,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    },
+    "outcomes_drifted": {
+      "snapshot_month": "outcomes_drifted",
+      "timestamp": "2026-12-26T00:07:43.042332+05:30",
+      "model_version": "monitoring-proof",
+      "customers": 7053,
+      "status": "retrain",
+      "reasons": [
+        "AUC fell by 0.188"
+      ],
+      "score_psi": 0.0009,
+      "input_psi": {
+        "tenure_months": 0.0126,
+        "monthly_charges": 0.0004,
+        "online_security": 0.0003,
+        "paperless_billing": 0.0002,
+        "contract": 0.0001,
+        "internet_service": 0.0001,
+        "multiple_lines": 0.0001,
+        "online_backup": 0.0001,
+        "device_protection": 0.0001,
+        "tech_support": 0.0001,
+        "streaming_tv": 0.0001,
+        "streaming_movies": 0.0001,
+        "phone_service": 0.0001,
+        "gender": 0.0,
+        "payment_method": 0.0,
+        "senior_citizen": 0.0,
+        "partner": 0.0,
+        "dependents": 0.0
+      },
+      "auc_at_training": 0.8328,
+      "auc_this_month": 0.6452,
+      "auc_drop": 0.1876,
+      "customers_with_outcome_not_in_training": 1386,
+      "limits": {
+        "psi": 0.2,
+        "auc_drop": 0.05
+      }
+    }
+  }
+}

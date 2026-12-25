@@ -16,6 +16,7 @@ from src.model.features import (
     BOOLEAN, CATEGORICAL, EXCLUDED, FORBIDDEN, LABEL, NUMERIC, SEED, build_pipeline,
     churn_probability, feature_slots, prepare, slot_name, stratified_split,
 )
+from src.model.monitor import REFERENCE_FILE, SCORE, build_reference
 from src.model.report import update_insights
 from src.output.evidence import write_evidence
 
@@ -158,6 +159,9 @@ def train_and_evaluate(spark, silver_path=SILVER_PATH, model_dir=MODEL_DIR,
     meta = model_meta(model, train, run_id)
     metrics = evaluate(model, train, test)
     save_model(model, meta, train, model_dir)
+    # What src/model/monitor.py compares later months with.
+    reference = build_reference(model.transform(train).withColumn(SCORE, churn_probability()), metrics["auc_roc_test"], run_id)
+    (Path(model_dir).resolve() / REFERENCE_FILE).write_text(json.dumps(reference, indent=2), encoding="utf-8")
 
     payload = {
         "run_id": run_id,

@@ -1,8 +1,8 @@
-"""Proof of the Airflow run: every attempt of every task, the alerts, and the history it built.
+"""Proof of the Airflow run: every attempt of every task, the alerts, the monitoring and the history it built.
 
 Runs inside the Airflow container (from backend/pipeline, after the months are loaded):
 
-    docker compose -f airflow/compose.yaml exec -T -w /opt/churn airflow /opt/pipeline/bin/python -m src.evidence.airflow_runs > data/evidence/airflow_runs.json
+    docker compose exec -T -w /opt/churn airflow /opt/pipeline/bin/python -m src.evidence.airflow_runs > data/evidence/airflow_runs.json
 """
 import json
 import sqlite3
@@ -33,8 +33,14 @@ def airflow_part():
     attempts = [dict(zip(columns, row)) for row in db.execute(ATTEMPTS)]
     alerts = DATA / "alerts.jsonl"
     return {"months": runs, "attempts": attempts,
-            "not_successful": [a for a in attempts if a["state"] != "success"],
+            "not_successful": [a for a in attempts if a["state"] not in ("success", "skipped")],
             "alerts": [json.loads(line) for line in alerts.read_text(encoding="utf-8").splitlines()] if alerts.exists() else []}
+
+
+def monitoring_part(months):
+    keep = ("status", "reasons", "model_version", "customers", "score_psi", "auc_at_training", "auc_this_month")
+    reports = {m: json.loads((DATA / m / "evidence" / "model_monitoring.json").read_text(encoding="utf-8")) for m in months}
+    return {m: {k: r[k] for k in keep} for m, r in reports.items()}
 
 
 def history_part(spark, months):
@@ -54,6 +60,7 @@ def history_part(spark, months):
 if __name__ == "__main__":
     result = {"timestamp": datetime.now().astimezone().isoformat(), "first_month_is_real_file": True,
               "later_months": "SYNTHETIC"} | airflow_part()
+    result["monitoring"] = monitoring_part(result["months"])
     session = get_spark()
     try:
         result["history"] = history_part(session, list(result["months"]))
