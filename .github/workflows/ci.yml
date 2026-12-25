@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pipeline-quick-tests:
-    name: Pipeline quick tests (pytest -m "not integration")
+  pipeline-tests:
+    name: Pipeline tests (pytest)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -38,10 +38,11 @@ jobs:
           path: ~/.ivy2
           key: ivy-${{ hashFiles('backend/pipeline/src/config/settings.py') }}
       - run: pip install -r requirements-dev.txt
-      # The raw CSV, model and SQL Server are not in the repo: tests that need them are marked
-      # integration or skip themselves, so this run proves the logic, not the real-data numbers.
-      - name: Quick tests with coverage
-        run: pytest -m "not integration" -q --durations=10 --cov=src --cov-report=term --cov-fail-under=45  # measured 50% on 2026-11-14 (quick tier, no raw data)
+      # The raw CSV, SQL Server and Supabase keys are not in the repo: tests that need them skip
+      # themselves, so this run proves the logic (Delta writes and model training included), not
+      # the real-data numbers.
+      - name: Tests with coverage
+        run: pytest -q -rs --durations=10 --cov=src --cov-report=term --cov-fail-under=62  # measured 64% on 2026-12-26 (no raw data)
 
   frontend:
     name: Frontend lint + build

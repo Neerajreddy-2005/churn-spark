@@ -233,8 +233,8 @@ def scale_section():
 
 
 def ci_rows():
-    return [row("Quick test tier (CI)", "see the CI badge in README.md; run time and coverage are in each GitHub Actions log",
-                ".github/workflows/ci.yml", 'pytest -m "not integration" --cov=src')]
+    return [row("Tests that need no private data (CI)", "see the CI badge in README.md; run time and coverage are in each GitHub Actions log",
+                ".github/workflows/ci.yml", "pytest --cov=src")]
 
 
 def build():
