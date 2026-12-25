@@ -324,7 +324,7 @@ It writes `backend/pipeline/data/evidence/e2e_live.json`. Two known and harmless
 
 Every pipeline run, including a failed one, appends one line per run to `data/evidence/pipeline_runs.jsonl` (local history, git-ignored) and rewrites `data/evidence/pipeline_run.json` with per-stage status, seconds and results. A failing stage stops the run and is recorded with its error. Runtime is measured, not targeted.
 
-Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 157 passed on this Windows laptop on 2026-12-26 in 2 min 19 s with coverage; GitHub Actions skips 3 of them; coverage of `src/` in the quick tier 47% (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
+Measured on the laptop (2026-11-14): full run with SQL Server 189.2 s, all 9 stages ok, SQL Server checks 21/21 pass. Quick tests: 157 passed on this Windows laptop on 2026-12-26 in 2 min 19 s with coverage; GitHub Actions skips 3 of them; coverage of `src/` in the quick tier 46% on GitHub Actions (50.1% before the benchmark and evidence scripts were added; CI fails below 45%). Tests that write Delta tables, train a model, need the real CSV, SQL Server or live Supabase are marked `integration`; the last full run of the pipeline test files passed 130/130.
 
 ## Runbook: what a run produces and how to read it
 
@@ -483,7 +483,7 @@ How to talk about this project, and the real problems hit while building it. Eve
 | Bring your own dataset | 4 public churn files trained on their own columns: holdout AUC 0.770 (bank), 0.902 (SaaS), 0.903 (e-commerce), 0.868 (IBM 33-column); reconciliation all pass; a non-churn file gets exploration only | `mode2_datasets.json` |
 | Leakage guard | Outcome columns put back are caught: 2 removed at single-column AUC 1.000, 1 flagged at 0.948 | `mode2_datasets.json` (`leakage columns put back`) |
 | Mode 2 live | 39 of 39 live checks pass (auto-train, change columns, other org blocked, actions only on own scored rows, Excel, broken files) | `datasets_live_test.json` |
-| Automated tests | 205 pytest tests: 157 quick ones, of which CI runs 154 (coverage about 47%; 3 need the real CSV, which is not in the repository), and 48 integration/live | `pytest`, GitHub Actions log |
+| Automated tests | 205 pytest tests: 157 quick ones, of which CI runs 154 (coverage about 46%; 3 need the real CSV, which is not in the repository), and 48 integration/live | `pytest`, GitHub Actions log |
 | Databricks | Same modules as a scheduled serverless Job; results identical to the laptop (AUC 0.8328, 26/26 reconciliation) | `databricks_run.json`, `databricks_run_history.json` |
 | Scale (synthetic, resampled from 7,043 real rows) | 1M rows: 310.4 s laptop, 273.7 s Databricks; 10M rows: 1,136.4 s laptop; reconciliation exact at every size | `scale_benchmark.json` |
 | Live site | Lighthouse performance 95-100, accessibility 100, SEO 100; security headers verified | `lighthouse.json`, `security_check.json` |
