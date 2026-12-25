@@ -63,6 +63,13 @@ def pipeline_rows():
         out.append(row("Star schema built (Delta)", f"fact {r['fact_customer_snapshot']:,} rows, dim_customer {r['dim_customer']:,}, "
                        f"dim_service_profile {r['dim_service_profile']:,}, dim_date {r['dim_date']:,}",
                        "warehouse_build.json", "python -m src.warehouse.star"))
+    ch = load("customer_history.json")
+    if ch:
+        checked, wrong = ch["customer_months_checked"], ch["customer_months_wrong"]
+        out.append(row("Customer history (SCD type 2) over 6 months, 5 of them SYNTHETIC",
+                       f"{checked - wrong:,}/{checked:,} contracts per customer and month match the source files; "
+                       f"{ch['customers']:,} customers, {ch['versions']:,} versions; reloading a month changed nothing: "
+                       f"{ch['reload_changed_nothing']}", "customer_history.json", "python -m src.evidence.customer_history"))
     fi = load("fault_injection.json")
     if fi:
         o = fi["overall"]

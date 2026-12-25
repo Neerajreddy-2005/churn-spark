@@ -1,9 +1,9 @@
 {
-  "run_id": "1232fe874fd44cd4bf2651c958b03914",
+  "run_id": "a04c22986e6f4f8fb52c37ff73b7f488",
   "runtime": "laptop",
   "spark_version": "3.5.9",
   "snapshot_month": "2026-10",
-  "started": "2026-11-14T16:36:03.742650+05:30",
+  "started": "2026-12-25T20:20:05.969242+05:30",
   "status": "ok",
   "stages": [
     {
@@ -12,7 +12,7 @@
         "rows": 7043
       },
       "status": "ok",
-      "seconds": 25.7
+      "seconds": 42.1
     },
     {
       "stage": "dq",
@@ -21,7 +21,7 @@
         "warn": 1
       },
       "status": "ok",
-      "seconds": 26.3
+      "seconds": 36.6
     },
     {
       "stage": "silver",
@@ -29,7 +29,7 @@
         "rows": 7043
       },
       "status": "ok",
-      "seconds": 9.9
+      "seconds": 11.8
     },
     {
       "stage": "gold",
@@ -41,7 +41,7 @@
         "gold_churn_by_tenure_band": 4
       },
       "status": "ok",
-      "seconds": 24.4
+      "seconds": 32.4
     },
     {
       "stage": "reconcile",
@@ -49,7 +49,7 @@
         "pass": 26
       },
       "status": "ok",
-      "seconds": 18.0
+      "seconds": 29.2
     },
     {
       "stage": "warehouse",
@@ -61,7 +61,7 @@
         "fact_customer_snapshot_month": 7043
       },
       "status": "ok",
-      "seconds": 18.5
+      "seconds": 33.0
     },
     {
       "stage": "train",
@@ -70,7 +70,7 @@
         "auc_pr_test": 0.6624
       },
       "status": "ok",
-      "seconds": 13.7
+      "seconds": 27.3
     },
     {
       "stage": "score",
@@ -83,7 +83,7 @@
         }
       },
       "status": "ok",
-      "seconds": 13.5
+      "seconds": 26.2
     },
     {
       "stage": "sqlserver",
@@ -107,9 +107,9 @@
         }
       },
       "status": "ok",
-      "seconds": 39.2
+      "seconds": 56.5
     }
   ],
-  "total_seconds": 189.2,
-  "finished": "2026-11-14T16:39:12.971416+05:30"
+  "total_seconds": 295.3,
+  "finished": "2026-12-25T20:25:01.265534+05:30"
 }

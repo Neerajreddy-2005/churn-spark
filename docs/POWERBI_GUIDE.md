@@ -24,7 +24,7 @@ Delete any relationships Power BI guessed, then create these three. Each is **ma
 | `fact_customer_snapshot[service_profile_key]` | `dim_service_profile[service_profile_key]` |
 | `fact_customer_snapshot[snapshot_date_key]` | `dim_date[date_key]` |
 
-This is the star schema: one fact table in the middle, dimensions around it. Be ready to explain why `contract` and `payment_method` live in `dim_service_profile` (they change month to month; customer attributes do not).
+This is the star schema: one fact table in the middle, dimensions around it. Be ready to explain why `contract` and `payment_method` live in `dim_service_profile` (they describe the service, not the person). `contract` is also in `dim_customer`, which keeps its history: one row per version, so count customers with `DISTINCTCOUNT(fact_customer_snapshot[customer_id])`, never by counting `dim_customer` rows.
 
 ## 3. Measures
 

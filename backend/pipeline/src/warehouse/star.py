@@ -17,6 +17,10 @@ from src.output.evidence import write_evidence
 logger = logging.getLogger(__name__)
 
 CUSTOMER_ATTRS = ["gender", "senior_citizen", "partner", "dependents"]
+# A change in any of these starts a new customer version. Contract is also in dim_service_profile;
+# it is repeated here because "which contract did they have, and when" is asked of the customer.
+TRACKED = [*CUSTOMER_ATTRS, "contract"]
+OPEN_DATE_KEY = 99991231  # valid_to of a version that is still current
 # service_profile_key = xxhash64(concat_ws('|', <these columns in this order, cast to string>))
 PROFILE_COLUMNS = [
     "contract", "internet_service", "phone_service", "multiple_lines", "online_security",
@@ -60,37 +64,48 @@ def build_dim_date(spark):
     )
 
 
-def upsert_dim_customer(spark, silver, path, date_key):
-    """SCD type 1 on attributes; customer_key is assigned once and never changes."""
-    current = silver.select("customer_id", *CUSTOMER_ATTRS).dropDuplicates(["customer_id"])
-    exists = delta_exists(spark, path)
-    max_key, new = 0, current
-    known = None
-    if exists:
-        target = _read(spark, path)
-        keys = target.select("customer_id", "customer_key")
-        max_key = target.agg(F.max("customer_key")).first()[0] or 0
-        known = current.join(keys, "customer_id")
-        new = current.join(keys, "customer_id", "left_anti")
-    new = new.withColumn(
-        "customer_key", F.row_number().over(Window.orderBy("customer_id")).cast("long") + F.lit(max_key)
+def customer_versions(history):
+    """SCD type 2: one row per period in which a customer's TRACKED values stayed the same.
+
+    history has one row per customer per loaded month. A new version starts when a value changes or
+    when the customer was missing from the previous loaded month (left and came back). valid_from is
+    inclusive, valid_to exclusive. The key depends only on the customer and valid_from, so building
+    twice from the same months gives the same keys.
+    """
+    months = history.select("snapshot_date_key").distinct().select(
+        "snapshot_date_key",
+        F.row_number().over(Window.orderBy("snapshot_date_key")).alias("month_no"),
+        F.lead("snapshot_date_key", 1, OPEN_DATE_KEY).over(Window.orderBy("snapshot_date_key")).alias("next_month"),
     )
-    source = new if known is None else known.unionByName(new)
-    source = source.select(
-        "customer_key", "customer_id", *CUSTOMER_ATTRS,
-        F.lit(date_key).alias("first_seen_date_key"), F.lit(date_key).alias("last_seen_date_key"),
+    by_month = Window.partitionBy("customer_id").orderBy("month_no")
+    values = F.struct(*TRACKED)
+    same = (F.lag("month_no").over(by_month) == F.col("month_no") - 1) & F.lag(values).over(by_month).eqNullSafe(values)
+    versions = (
+        history.join(F.broadcast(months), "snapshot_date_key")
+        .withColumn("starts", F.when(same, 0).otherwise(1))
+        .withColumn("version", F.sum("starts").over(by_month))
+        .groupBy("customer_id", "version", *TRACKED)
+        .agg(F.min("snapshot_date_key").alias("valid_from_date_key"),
+             F.max("snapshot_date_key").alias("last_month"),
+             F.max("next_month").alias("valid_to_date_key"))
     )
-    if not exists:
-        write_delta(source, path)
-        return
-    updates = {a: f"s.{a}" for a in CUSTOMER_ATTRS}
-    updates["first_seen_date_key"] = "least(t.first_seen_date_key, s.first_seen_date_key)"
-    updates["last_seen_date_key"] = "greatest(t.last_seen_date_key, s.last_seen_date_key)"
-    (delta_table(spark, path).alias("t")
-        .merge(source.alias("s"), "t.customer_id = s.customer_id")
-        .whenMatchedUpdate(set=updates)
-        .whenNotMatchedInsertAll()
-        .execute())
+    customer = Window.partitionBy("customer_id")
+    return versions.select(
+        F.xxhash64("customer_id", "valid_from_date_key").alias("customer_key"),
+        "customer_id", *TRACKED, "valid_from_date_key", "valid_to_date_key",
+        (F.col("valid_to_date_key") == OPEN_DATE_KEY).alias("is_current"),
+        F.min("valid_from_date_key").over(customer).alias("first_seen_date_key"),
+        F.max("last_month").over(customer).alias("last_seen_date_key"),
+    )
+
+
+def build_dim_customer(spark, silver, history_path, path, date_key):
+    """Replace one month in the attribute history, then derive every version from it again."""
+    month = (silver.select("customer_id", *TRACKED).dropDuplicates(["customer_id"])
+             .withColumn("snapshot_date_key", F.lit(date_key)))
+    replace = f"snapshot_date_key = {date_key}" if delta_exists(spark, history_path) else None
+    write_delta(month, history_path, partition_by="snapshot_date_key", replace_where=replace)
+    write_delta(customer_versions(_read(spark, history_path)), path, overwrite_schema=True)
 
 
 def upsert_dim_service_profile(spark, silver, path):
@@ -106,11 +121,14 @@ def upsert_dim_service_profile(spark, silver, path):
         .execute())
 
 
-def write_fact_snapshot(spark, silver, customer_path, path, date_key, run_id):
-    keys = _read(spark, customer_path).select("customer_id", "customer_key")
-    fact = _with_profile_key(silver).join(keys, "customer_id").select(
+def write_fact_snapshot(spark, silver, customer_path, path, date_key, run_id, is_synthetic=False):
+    """Write one month, and point later months at the right customer version: loading or correcting
+    an older month can move where their versions start."""
+    versions = _read(spark, customer_path).select(
+        "customer_id", "customer_key", "valid_from_date_key", "valid_to_date_key")
+    rows = _with_profile_key(silver).select(
         F.lit(date_key).alias("snapshot_date_key"),
-        "customer_key",
+        "customer_id",
         "service_profile_key",
         "tenure_months",
         "tenure_band",
@@ -121,15 +139,37 @@ def write_fact_snapshot(spark, silver, customer_path, path, date_key, run_id):
         "churn_flag",
         F.lit(None).cast("decimal(5,4)").alias("risk_score"),
         F.lit(None).cast("string").alias("risk_band"),
-        F.lit(False).alias("is_synthetic"),
+        F.lit(is_synthetic).alias("is_synthetic"),
         F.lit(run_id).alias("run_id"),
     )
-    replace = f"snapshot_date_key = {date_key}" if delta_exists(spark, path) else None
-    write_delta(fact, path, partition_by="snapshot_date_key", replace_where=replace)
+    exists = delta_exists(spark, path)
+    if exists:
+        later = _read(spark, path).filter(F.col("snapshot_date_key") > date_key)
+        rows = rows.unionByName(later.drop("customer_key"))
+    valid = ((F.col("snapshot_date_key") >= F.col("valid_from_date_key"))
+             & (F.col("snapshot_date_key") < F.col("valid_to_date_key")))
+    fact = (rows.join(versions, "customer_id").filter(valid)
+            .select("snapshot_date_key", "customer_key", *[c for c in rows.columns if c != "snapshot_date_key"]))
+    write_delta(fact, path, partition_by="snapshot_date_key",
+                replace_where=f"snapshot_date_key >= {date_key}" if exists else None)
+
+
+def _drop_format_without_history(spark, path, date_key):
+    """A warehouse from before the customer history has no customer_id in the fact and can't be extended.
+    If this build reloads its only month, nothing is lost by starting again; otherwise stop."""
+    fact = path("fact_customer_snapshot")
+    if not delta_exists(spark, fact) or "customer_id" in _read(spark, fact).columns:
+        return
+    others = [r[0] for r in _read(spark, fact).select("snapshot_date_key").distinct().collect() if r[0] != date_key]
+    if others:
+        raise ValueError(f"This warehouse was built before customer history and also holds {sorted(others)}. "
+                         "Delete the warehouse tables and load every month again, oldest first.")
+    write_delta(_read(spark, fact).limit(0).withColumn("customer_id", F.lit(None).cast("string")), fact,
+                overwrite_schema=True, partition_by="snapshot_date_key")
 
 
 def build_warehouse(spark, silver_path=SILVER_PATH, warehouse_dir=WAREHOUSE_DIR,
-                    snapshot_month=SNAPSHOT_MONTH, run_id=None):
+                    snapshot_month=SNAPSHOT_MONTH, run_id=None, is_synthetic=False):
     run_id = run_id or uuid.uuid4().hex
     date_key = month_key(snapshot_month)
     silver = _read(spark, Path(silver_path).resolve().as_posix())
@@ -137,14 +177,15 @@ def build_warehouse(spark, silver_path=SILVER_PATH, warehouse_dir=WAREHOUSE_DIR,
     def path(table):
         return _path(warehouse_dir, table)
 
-    upsert_dim_customer(spark, silver, path("dim_customer"), date_key)
+    _drop_format_without_history(spark, path, date_key)
+    build_dim_customer(spark, silver, path("customer_history"), path("dim_customer"), date_key)
     upsert_dim_service_profile(spark, silver, path("dim_service_profile"))
     # dim_date is deterministic (fixed 2020-2030 range), so build it once; delete the
     # table to rebuild it if the range ever changes.
     if not delta_exists(spark, path("dim_date")):
         write_delta(build_dim_date(spark).coalesce(1), path("dim_date"), overwrite_schema=True)
     write_fact_snapshot(spark, silver, path("dim_customer"), path("fact_customer_snapshot"),
-                        date_key, run_id)
+                        date_key, run_id, is_synthetic)
 
     counts = {t: _read(spark, path(t)).count() for t in (
         "dim_customer", "dim_service_profile", "dim_date", "fact_customer_snapshot")}

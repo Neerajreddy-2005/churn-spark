@@ -1,16 +1,26 @@
 -- Star schema. Delta (data/warehouse) is the source of truth; these tables are a serving copy
 -- that the loader truncates and reloads. Because of the truncate there are NO FOREIGN KEY
 -- constraints: referential integrity is proven by reconciliation checks rc13 instead.
+-- Tables from before the customer history lack these columns. They are a serving copy: drop, then reload.
+IF COL_LENGTH('churn.dim_customer', 'valid_from_date_key') IS NULL DROP TABLE IF EXISTS churn.dim_customer;
+IF COL_LENGTH('churn.fact_customer_snapshot', 'customer_id') IS NULL DROP TABLE IF EXISTS churn.fact_customer_snapshot;
+GO
+
 IF OBJECT_ID('churn.dim_customer', 'U') IS NULL
 CREATE TABLE churn.dim_customer (
-    customer_key        BIGINT        NOT NULL PRIMARY KEY,
-    customer_id         NVARCHAR(20)  NOT NULL UNIQUE,
+    customer_key        BIGINT        NOT NULL PRIMARY KEY,   -- one per version (SCD type 2)
+    customer_id         NVARCHAR(20)  NOT NULL,
     gender              NVARCHAR(10)  NULL,
     senior_citizen      BIT           NULL,
     partner             BIT           NULL,
     dependents          BIT           NULL,
+    contract            NVARCHAR(20)  NULL,
+    valid_from_date_key INT           NOT NULL,               -- inclusive
+    valid_to_date_key   INT           NOT NULL,               -- exclusive; 99991231 while current
+    is_current          BIT           NOT NULL,
     first_seen_date_key INT           NOT NULL,
-    last_seen_date_key  INT           NOT NULL
+    last_seen_date_key  INT           NOT NULL,
+    CONSTRAINT uq_dim_customer_version UNIQUE (customer_id, valid_from_date_key)
 );
 GO
 
@@ -49,6 +59,7 @@ IF OBJECT_ID('churn.fact_customer_snapshot', 'U') IS NULL
 CREATE TABLE churn.fact_customer_snapshot (
     snapshot_date_key     INT           NOT NULL,        -- first day of the snapshot month
     customer_key          BIGINT        NOT NULL,
+    customer_id           NVARCHAR(20)  NOT NULL,
     service_profile_key   BIGINT        NOT NULL,
     tenure_months         INT           NOT NULL,
     tenure_band           NVARCHAR(10)  NOT NULL,

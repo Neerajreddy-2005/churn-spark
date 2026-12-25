@@ -9,8 +9,8 @@ from src.config.sqlserver import jdbc_options, jdbc_url
 from src.output.sqlserver_setup import drop_database, run_ddl, split_batches
 from src.output.sqlserver_writer import load_and_check
 from src.warehouse.star import (
-    build_dim_date, build_warehouse, month_key, upsert_dim_customer, upsert_dim_service_profile,
-    write_fact_snapshot,
+    OPEN_DATE_KEY, TRACKED, build_dim_customer, build_dim_date, build_warehouse, customer_versions, month_key,
+    upsert_dim_service_profile, write_fact_snapshot,
 )
 
 SILVER_COLUMNS = [
@@ -50,27 +50,104 @@ def build_month(spark, wh, rows, month, run_id):
     """Dims + fact for one month, without the (slow, unchanged) dim_date build."""
     df, key = silver_df(spark, rows), month_key(month)
     customer = (wh / "dim_customer").resolve().as_posix()
-    upsert_dim_customer(spark, df, customer, key)
+    build_dim_customer(spark, df, (wh / "customer_history").resolve().as_posix(), customer, key)
     upsert_dim_service_profile(spark, df, (wh / "dim_service_profile").resolve().as_posix())
     write_fact_snapshot(spark, df, customer, (wh / "fact_customer_snapshot").resolve().as_posix(),
                         key, run_id)
 
 
-@pytest.mark.integration  # writes Delta / trains a model: slow on a laptop
-def test_dim_customer_keys_stable_and_new_only(spark, tmp_path):
-    wh = tmp_path / "wh"
-    build_month(spark, wh, [silver_row("b"), silver_row("a")], "2026-10", "r1")
-    first = {r["customer_id"]: r["customer_key"] for r in table(spark, wh, "dim_customer").collect()}
-    assert first == {"a": 1, "b": 2}
+MONTHLY, YEARLY = "Month-to-month", "One year"
 
-    build_month(spark, wh, [silver_row("b", gender="Male"), silver_row("c"), silver_row("d")],
-                "2026-11", "r2")
-    rows = {r["customer_id"]: r for r in table(spark, wh, "dim_customer").collect()}
-    assert rows["a"]["customer_key"] == 1 and rows["b"]["customer_key"] == 2
-    assert (rows["c"]["customer_key"], rows["d"]["customer_key"]) == (3, 4)
-    assert rows["b"]["gender"] == "Male"  # SCD type 1: overwritten
-    assert (rows["b"]["first_seen_date_key"], rows["b"]["last_seen_date_key"]) == (20261001, 20261101)
-    assert rows["a"]["last_seen_date_key"] == 20261001  # absent in month 2, untouched
+
+def versions(spark, months):
+    """months: {yyyymmdd: {customer: contract}} -> {customer: [(contract, valid_from, valid_to), ...]}"""
+    rows = [(month, customer, "Female", False, True, False, contract)
+            for month, customers in months.items() for customer, contract in customers.items()]
+    history = spark.createDataFrame(rows, ["snapshot_date_key", "customer_id", *TRACKED])
+    out = {}
+    for r in customer_versions(history).orderBy("customer_id", "valid_from_date_key").collect():
+        assert r["is_current"] == (r["valid_to_date_key"] == OPEN_DATE_KEY)
+        out.setdefault(r["customer_id"], []).append((r["contract"], r["valid_from_date_key"], r["valid_to_date_key"]))
+    return out
+
+
+def test_customer_versions_follow_every_kind_of_change(spark):
+    # "back" is away in month 2 and returns with the same contract; "again" changes and changes back.
+    result = versions(spark, {
+        20261001: {"same": MONTHLY, "moved": MONTHLY, "left": MONTHLY, "back": YEARLY, "again": MONTHLY},
+        20261101: {"same": MONTHLY, "moved": YEARLY, "left": MONTHLY, "again": YEARLY},
+        20261201: {"same": MONTHLY, "moved": YEARLY, "new": MONTHLY, "back": YEARLY, "again": MONTHLY},
+    })
+    assert result == {
+        "same": [(MONTHLY, 20261001, OPEN_DATE_KEY)],
+        "moved": [(MONTHLY, 20261001, 20261101), (YEARLY, 20261101, OPEN_DATE_KEY)],
+        "left": [(MONTHLY, 20261001, 20261201)],
+        "new": [(MONTHLY, 20261201, OPEN_DATE_KEY)],
+        "back": [(YEARLY, 20261001, 20261101), (YEARLY, 20261201, OPEN_DATE_KEY)],
+        "again": [(MONTHLY, 20261001, 20261101), (YEARLY, 20261101, 20261201), (MONTHLY, 20261201, OPEN_DATE_KEY)],
+    }
+
+
+def test_customer_versions_skip_months_that_were_never_loaded(spark):
+    assert versions(spark, {20261001: {"a": MONTHLY}, 20270101: {"a": MONTHLY}}) == {
+        "a": [(MONTHLY, 20261001, OPEN_DATE_KEY)]}
+
+
+def contract_by_month(spark, wh):
+    """The contract each fact row points to, which must be the one valid in the fact's own month."""
+    fact, dim = table(spark, wh, "fact_customer_snapshot"), table(spark, wh, "dim_customer")
+    rows = fact.join(dim.select("customer_key", "contract", "valid_from_date_key", "valid_to_date_key"), "customer_key").collect()
+    assert len(rows) == fact.count()
+    assert all(r["valid_from_date_key"] <= r["snapshot_date_key"] < r["valid_to_date_key"] for r in rows)
+    return {(r["customer_id"], r["snapshot_date_key"]): r["contract"] for r in rows}
+
+
+@pytest.mark.integration  # writes Delta / trains a model: slow on a laptop
+def test_months_loaded_twice_late_or_corrected_give_the_same_history(spark, tmp_path):
+    october = [silver_row("a"), silver_row("b")]
+    november = [silver_row("a", contract=YEARLY), silver_row("b"), silver_row("c")]
+    december = [silver_row("a", contract=YEARLY), silver_row("c")]
+    expected = {("a", 20261001): MONTHLY, ("b", 20261001): MONTHLY, ("a", 20261101): YEARLY,
+                ("b", 20261101): MONTHLY, ("c", 20261101): MONTHLY, ("a", 20261201): YEARLY, ("c", 20261201): MONTHLY}
+
+    def dim(wh):
+        return {tuple(r) for r in table(spark, wh, "dim_customer").collect()}
+
+    ordered, late = tmp_path / "ordered", tmp_path / "late"
+    for month, rows in [("2026-10", october), ("2026-11", november), ("2026-12", december), ("2026-11", november)]:
+        build_month(spark, ordered, rows, month, "r")
+    assert contract_by_month(spark, ordered) == expected
+
+    # November arrives last, after a wrong October was corrected: same warehouse in the end
+    for month, rows in [("2026-10", [silver_row("a", contract="Two year"), silver_row("x")]), ("2026-12", december),
+                        ("2026-10", october), ("2026-11", november)]:
+        build_month(spark, late, rows, month, "r")
+    assert contract_by_month(spark, late) == expected
+    assert dim(late) == dim(ordered)
+
+
+@pytest.mark.integration  # writes Delta / trains a model: slow on a laptop
+def test_a_warehouse_without_history_is_replaced_only_when_no_other_month_is_lost(spark, tmp_path):
+    build_month(spark, tmp_path / "made", [silver_row("a")], "2026-10", "old")
+    fact = table(spark, tmp_path / "made", "fact_customer_snapshot")
+
+    def old_format(root, months):
+        """The fact as it was before customer history: every column except customer_id."""
+        (fact.drop("customer_id").withColumn("snapshot_date_key", F.explode(F.array(*[F.lit(m) for m in months])))
+            .write.format("delta").partitionBy("snapshot_date_key")
+            .save((root / "fact_customer_snapshot").resolve().as_posix()))
+
+    silver = (tmp_path / "silver").resolve().as_posix()
+    silver_df(spark, [silver_row("a")]).write.format("delta").save(silver)
+    old_format(tmp_path / "one", [20261001])
+    build_warehouse(spark, silver, tmp_path / "one", "2026-10", "new")
+    rows = table(spark, tmp_path / "one", "fact_customer_snapshot").collect()
+    assert [(r["customer_id"], r["run_id"]) for r in rows] == [("a", "new")]
+
+    old_format(tmp_path / "two", [20260901, 20261001])
+    with pytest.raises(ValueError, match="20260901"):
+        build_warehouse(spark, silver, tmp_path / "two", "2026-10", "new")
+    assert table(spark, tmp_path / "two", "fact_customer_snapshot").count() == 2
 
 
 @pytest.mark.integration  # writes Delta / trains a model: slow on a laptop
@@ -80,8 +157,8 @@ def test_service_profile_key_deterministic_and_deduped(spark, tmp_path):
     build_month(spark, wh, rows, "2026-10", "r1")
     keys = {r["contract"]: r["service_profile_key"] for r in table(spark, wh, "dim_service_profile").collect()}
     assert set(keys) == {"Month-to-month", "Two year"}
-    fact = {r["customer_key"]: r["service_profile_key"] for r in table(spark, wh, "fact_customer_snapshot").collect()}
-    assert fact[1] == fact[2] == keys["Month-to-month"] and fact[3] == keys["Two year"]
+    fact = {r["customer_id"]: r["service_profile_key"] for r in table(spark, wh, "fact_customer_snapshot").collect()}
+    assert fact["a"] == fact["b"] == keys["Month-to-month"] and fact["c"] == keys["Two year"]
 
     # same input in a fresh warehouse gives the same keys; a second month adds no duplicates
     upsert_dim_service_profile(spark, silver_df(spark, rows), (tmp_path / "wh2" / "p").resolve().as_posix())

@@ -138,7 +138,7 @@ Goal: a star schema in SQL Server, a Power BI report on it, and documented findi
 Files: `src/output/sqlserver_writer.py`, `sql/ddl/`, `sql/analysis/`, `docs/INSIGHTS.md`, a `.pbix` file kept outside git or small.
 
 Acceptance criteria:
-- Tables: `dim_customer` (SCD type 1 is fine), `dim_date`, `fact_customer_snapshot` (one row per customer per snapshot month: tenure, charges, contract, churn flag, risk score added after Phase 6), `fact_retention_action` (populated from Phase 7 data). Column lists are in `DATA_SCHEMA.md`.
+- Tables: `dim_customer` (SCD type 2 since 2026-12-25: contract and customer attributes keep their history), `dim_date`, `fact_customer_snapshot` (one row per customer per snapshot month: tenure, charges, contract, churn flag, risk score added after Phase 6), `fact_retention_action` (populated from Phase 7 data). Column lists are in `DATA_SCHEMA.md`.
 - The existing Gold aggregate tables are also loaded.
 - DDL is written in `sql/ddl/` and run before the load; tables are not auto-created by Spark. Load is via JDBC from Delta.
 - Credentials are read from the environment; the code contains none.

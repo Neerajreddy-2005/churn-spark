@@ -149,16 +149,32 @@ Delta tables in `data/warehouse/<table>` are the source of truth, built by `pyth
 
 ### dim_customer
 
-Stable attributes only. SCD type 1: attributes overwritten, `last_seen_date_key` moved forward. Built with a Delta MERGE on `customer_id`; keys never change once assigned, new customers get max key + row_number (ordered by customer_id).
+SCD type 2: one row per **version** of a customer. A new version starts when gender, senior_citizen, partner, dependents or contract changes, or when a customer who was missing from the previous loaded month comes back. A customer who leaves has no current version.
+
+The versions are derived from `customer_history` (Delta only: those attributes for every customer and loaded month, partitioned by month), so a build replaces its own month there and calculates all versions again. That makes loading a month twice, late or corrected safe: the result depends only on the months' contents, not on the order they arrived in.
+
+`contract` is also in `dim_service_profile`. It is repeated here so "which contract did this customer have, and when" needs only this table:
+
+```sql
+SELECT d.year_month, c.contract
+FROM churn.dim_customer c
+JOIN churn.dim_date d ON d.is_month_start = 1
+                     AND d.date_key >= c.valid_from_date_key AND d.date_key < c.valid_to_date_key
+WHERE c.customer_id = '7590-VHVEG' AND d.year_month BETWEEN '2026-10' AND '2027-03';
+```
 
 | Column | Type | Key | Notes |
 |---|---|---|---|
-| customer_key | BIGINT | PK | surrogate |
-| customer_id | NVARCHAR(20) | unique | business key |
+| customer_key | BIGINT | PK | surrogate, one per version: `xxhash64(customer_id, valid_from_date_key)` |
+| customer_id | NVARCHAR(20) | unique with valid_from_date_key | business key; count customers with this, not with customer_key |
 | gender | NVARCHAR(10) | | |
 | senior_citizen | BIT | | |
 | partner | BIT | | |
 | dependents | BIT | | |
+| contract | NVARCHAR(20) | | |
+| valid_from_date_key | INT | | first month of the version (inclusive) |
+| valid_to_date_key | INT | | first loaded month it no longer holds for (exclusive); 99991231 while current |
+| is_current | BIT | | |
 | first_seen_date_key | INT | | snapshot month the customer first appeared |
 | last_seen_date_key | INT | | latest snapshot month |
 
@@ -183,12 +199,13 @@ Generated calendar 2020-01-01..2030-12-31, overwritten each build.
 
 ### fact_customer_snapshot
 
-Grain: one row per customer per snapshot month. Delta is partitioned by `snapshot_date_key` and a build overwrites only its own month (`replaceWhere`), so re-running a month is idempotent and other months are untouched. SQL Server: clustered PK (snapshot_date_key, customer_key).
+Grain: one row per customer per snapshot month. Delta is partitioned by `snapshot_date_key` and a build overwrites its own month (`replaceWhere`), so re-running a month is idempotent. Later months keep their figures; only their `customer_key` is looked up again, because loading an older month can move where a version starts. SQL Server: clustered PK (snapshot_date_key, customer_key).
 
 | Column | Type | Notes |
 |---|---|---|
 | snapshot_date_key | INT | first day of the snapshot month |
-| customer_key | BIGINT | dim_customer |
+| customer_key | BIGINT | the dim_customer version valid in this month |
+| customer_id | NVARCHAR(20) | business key, the same across versions |
 | service_profile_key | BIGINT | dim_service_profile |
 | tenure_months | INT | |
 | tenure_band | NVARCHAR(10) | |

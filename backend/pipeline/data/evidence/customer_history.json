@@ -1,0 +1,44 @@
+{
+  "months": [
+    "2026-10",
+    "2026-11",
+    "2026-12",
+    "2027-01",
+    "2027-02",
+    "2027-03"
+  ],
+  "synthetic_months": [
+    "2026-11",
+    "2026-12",
+    "2027-01",
+    "2027-02",
+    "2027-03"
+  ],
+  "rows_per_month": {
+    "2026-10": 7043,
+    "2026-11": 7053,
+    "2026-12": 7073,
+    "2027-01": 7093,
+    "2027-02": 7113,
+    "2027-03": 7133
+  },
+  "changes_per_synthetic_month": {
+    "contract": 70,
+    "left": 40,
+    "returned": 10,
+    "new": 50,
+    "seed": 20261225
+  },
+  "customers": 7293,
+  "versions": 7683,
+  "customer_months_checked": 42508,
+  "customer_months_wrong": 0,
+  "current_versions_match_last_month": true,
+  "fact_rows": 42508,
+  "fact_rows_without_version": 0,
+  "reloaded_month": "2026-12",
+  "reload_changed_nothing": true,
+  "synthetic_flag_months": true,
+  "timestamp": "2026-12-25T20:08:36.483211+05:30",
+  "seconds": 194.0
+}
