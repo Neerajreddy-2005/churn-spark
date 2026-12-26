@@ -5,9 +5,11 @@ FROM python:3.10.16-slim-bookworm
 # Java 17 for Spark; procps because Spark's launch scripts call `ps`.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -s "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" /opt/java
 
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+# A link, because Java's own folder name differs between Intel and ARM.
+ENV JAVA_HOME=/opt/java \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
