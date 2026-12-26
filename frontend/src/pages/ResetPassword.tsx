@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { supabase } from '../supabase'
+import { recoveryLink as link, supabase } from '../supabase'
 import { passwordError } from '../format'
 import { Skeleton } from '../ui'
 import { AuthLayout, PasswordInput } from '../components'
@@ -10,23 +10,11 @@ const WAIT_MS = 4000
 
 type Step = 'checking' | 'form' | 'mfa' | 'invalid'
 
-// Read once, synchronously, before supabase-js strips the URL: did the link carry a recovery
-// token (implicit flow: #...type=recovery, PKCE: ?code=) or an error (expired / already used)?
-function readLink() {
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-  const query = new URLSearchParams(window.location.search)
-  return {
-    failed: hash.has('error') || hash.has('error_code') || query.has('error') || query.has('error_code'),
-    hasToken: hash.get('type') === 'recovery' || query.has('code'),
-  }
-}
-
 const needsAal2 = (e: { message?: string; code?: string }) =>
   e.code === 'insufficient_aal' || /aal2|mfa|multi-factor/i.test(e.message ?? '')
 
 export default function ResetPassword() {
   const navigate = useNavigate()
-  const [link] = useState(readLink)
   const [step, setStep] = useState<Step>(link.failed ? 'invalid' : 'checking')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -57,7 +45,7 @@ export default function ResetPassword() {
       clearTimeout(timer)
       data.subscription.unsubscribe()
     }
-  }, [link])
+  }, [])
 
   async function finish() {
     await supabase.auth.signOut({ scope: 'global' }).catch(() => undefined)
